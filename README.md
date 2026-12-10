@@ -72,6 +72,17 @@ If you are looking for a way to **make videos with Claude Code**, an **AI motion
 
 ---
 
+## Star history
+
+<a href="https://star-history.com/#givemotion/givemotion&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/image?repos=givemotion/givemotion&theme=dark">
+    <img src="https://api.star-history.com/image?repos=givemotion/givemotion" width="640" alt="Chart of givemotion's GitHub stars over time">
+  </picture>
+</a>
+
+---
+
 ## Try it in 1 minute
 
 In your project folder, run:
@@ -369,17 +380,6 @@ No. You talk to your agent in plain words and it does the rest, including the se
 
 **Can I use it for client work, commercially, or build my own product on it?**
 Yes, for free, at any company size. Under the MIT license you can use it commercially, embed it, run it on your servers, or fork it and sell the fork.
-
----
-
-## Star history
-
-<a href="https://star-history.com/#givemotion/givemotion&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/image?repos=givemotion/givemotion&theme=dark">
-    <img src="https://api.star-history.com/image?repos=givemotion/givemotion" width="640" alt="Chart of givemotion's GitHub stars over time">
-  </picture>
-</a>
 
 ---
 

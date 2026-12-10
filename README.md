@@ -372,6 +372,17 @@ Yes, for free, at any company size. Under the MIT license you can use it commerc
 
 ---
 
+## Star history
+
+<a href="https://star-history.com/#givemotion/givemotion&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/image?repos=givemotion/givemotion&theme=dark">
+    <img src="https://api.star-history.com/image?repos=givemotion/givemotion" width="640" alt="Chart of givemotion's GitHub stars over time">
+  </picture>
+</a>
+
+---
+
 ## Contributing, security and license
 
 Pull requests and issues are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) (and [AGENTS.md](AGENTS.md) for the code layout). A composition is code that runs in Chrome; if you render compositions or data from people you don't trust, read [SECURITY.md](SECURITY.md) first.

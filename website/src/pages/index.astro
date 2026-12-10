@@ -8,6 +8,8 @@ import {
   showcases, trend, allSets, rounds, roundsMeta, r8Crops, type Showcase,
 } from '../data/tests';
 import { faq } from '../data/faq';
+import stars from '../data/stars.json';
+import { chartHtml, countHtml } from '../../scripts/stars.mjs';
 
 const built = new Date().toISOString().slice(0, 10);
 const title = 'givemotion: an open-source video engine for AI agents';
@@ -530,7 +532,7 @@ const jsonLd = {
             <tr><th scope="row">Output</th><td>MP4, WebM, MOV (ProRes 4444), GIF, PNG, MP3</td><td>MP4, WebM, MOV, GIF, PNG, HLS, HDR</td><td>H.264, H.265, VP8/9, AV1, ProRes, GIF, images, audio</td></tr>
             <tr><th scope="row">npm packages installed²</th><td>1 (zero dependencies)</td><td>about 66</td><td>about 237, plus React</td></tr>
             <tr><th scope="row">Usage data sent</th><td>None</td><td>On by default, can be turned off</td><td>With a license key set, and from in-browser rendering</td></tr>
-            <tr><th scope="row">GitHub stars</th><td>New and small</td><td>about 74k</td><td>about 68k</td></tr>
+            <tr><th scope="row">GitHub stars</th><td set:html={countHtml(stars)} /><td>about 74k</td><td>about 68k</td></tr>
           </tbody>
         </table>
       </div>
@@ -589,6 +591,10 @@ npx givemotion skill
           </details>
         ))}
       </div>
+
+      <h2 id="stars">GitHub stars</h2>
+      <Fragment set:html={chartHtml(stars)} />
+      <p><a class="button" href={REPO} rel="noopener">Star on GitHub</a></p>
 
       <h2 id="cite">Citation</h2>
       <p>If givemotion is useful in your work, you can cite it as:</p>

@@ -252,6 +252,9 @@ function audioChains(audio, args, first) {
     else if (a.volume != null && a.volume !== 1) chain.push(`volume=${a.volume}`);
     if (a.fadeIn > 0) chain.push(`afade=t=in:st=0:d=${a.fadeIn}`);
     if (a.fadeOut > 0) chain.push(`afade=t=out:st=${Math.max(0, len - a.fadeOut).toFixed(4)}:d=${a.fadeOut}`);
+    // A clip that began before the part being rendered (--frames 4s-8s), or before the video: its head is cut off here,
+    // after its own volume curve and fades, which count from the clip's start (cut at the input, they started over).
+    if (a.start < 0) chain.push(`atrim=start=${(-a.start).toFixed(4)}`, 'asetpts=PTS-STARTPTS');
     chain.push('aresample=48000', 'aformat=channel_layouts=stereo');
     const ms = Math.round(a.start * 1000);
     if (ms > 0) chain.push(`adelay=${ms}:all=1`);

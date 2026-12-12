@@ -34,7 +34,7 @@ export type Showcase = {
   summary: string;
   scores?: Score[];
   scoreNote?: string;
-  video: { src: string; poster: string; width: number; height: number; seconds: number };
+  video: { src: string; poster: string; width: number; height: number; seconds: number; sound?: boolean };
   report: string; // repo path
   group: 'tools' | 'models' | 'docs';
 };
@@ -96,6 +96,19 @@ export const showcases: Showcase[] = [
     video: { src: '/media/random-briefs.mp4', poster: '/media/random-briefs.webp', width: 720, height: 404, seconds: 16 },
     report: 'docs/experiments/2026-11-random-briefs.md',
     group: 'tools',
+  },
+  {
+    id: 'opus-vs-gpt',
+    title: 'Claude Opus 5.5 against GPT-6.3 Astra, both at xhigh',
+    kind: 'One story, two models, givemotion only',
+    date: '2026-12-12',
+    givemotion: { label: '0.1.8', note: 'main at 0be281c' },
+    models: 'Claude Opus 5.5 (Claude Code 2.1.346) and GPT-6.3 Astra (Codex CLI 0.177.3), effort xhigh, not judged',
+    summary:
+      'Both models made a 24 s film of the same story, with sound effects: a lonely grandfather learns n8n on his laptop to invite his family to Sunday lunch. Opus took 32 minutes and $8.13, GPT took 22 minutes and $4.72, at API list prices. The report explains how each one was briefed.',
+    video: { src: '/media/opus-vs-gpt.mp4', poster: '/media/opus-vs-gpt.webp', width: 1280, height: 720, seconds: 74, sound: true },
+    report: 'docs/experiments/2026-12-opus-vs-gpt.md',
+    group: 'models',
   },
   {
     id: 'efforts',

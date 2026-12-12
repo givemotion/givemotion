@@ -203,6 +203,24 @@ Each brief was drawn at random (genre, subject, three motion techniques, format,
 
 ### 2. Models and effort levels
 
+#### Claude Opus 5.5 vs GPT-6.3 Astra: the same video made by both (12 December 2026)
+
+GPT-6.3 Astra made its film for $4.72 in 22 minutes, and Claude Opus 5.5 made its own for $8.13 in 32 minutes. Both ran at effort `xhigh` with `givemotion 0.1.8` (`0be281c`), GPT-6.3 Astra in Codex CLI and Claude Opus 5.5 in Claude Code. Each made a 24 s animated film with sound effects from HTML, CSS and JS: a lonely grandfather learns n8n to invite his family to Sunday lunch. Opus also came up with that story, which is part of its cost. One run each, not judged ([method and full numbers](docs/experiments/2026-12-opus-vs-gpt.md)).
+
+<a href="https://givemotion.org/#video-opus-vs-gpt"><img src="docs/media/opus-vs-gpt.gif" width="100%" alt="Claude Opus 5.5 xhigh and GPT-6.3 Astra xhigh film the same story with givemotion, shown one at a time, then a scoreboard, then the same moments side by side"></a>
+
+| | Claude Opus 5.5 `xhigh` | GPT-6.3 Astra `xhigh` |
+|---|---:|---:|
+| **Cost at API list prices** | $8.13 | **$4.72** |
+| **Minutes** | 32 | **22** |
+| **Tokens (with cache reads) / output tokens** | 9.8M / 169k | **5.9M / 36k** |
+| **Tool calls / sounds made** | 117 / 36 | 68 / 25 |
+| **[Artificial Analysis](https://artificialanalysis.ai) Intelligence Index / cost per task** | 58 / $6.05 | **62 / $2.74** |
+
+Watch it with sound on **[givemotion.org](https://givemotion.org/#video-opus-vs-gpt)**.
+
+#### Claude Opus 5.5 at four effort levels
+
 **Same model, four effort levels — *"Biscuit's morning walk"* (2 November 2026, `givemotion 0.1.2`):**
 Claude Opus 5.5 at effort `low`, `medium`, `high` and `xhigh`, each in a fresh session with the same prompt, made a 20 s illustrated short: a dog's walk cycle, a gallop, a leap over a puddle and a title. Eight blind Opus judges scored them ([the experiment](docs/experiments/2026-11-efforts-showcase.md)).
 

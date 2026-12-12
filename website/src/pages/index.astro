@@ -457,11 +457,22 @@ const jsonLd = {
     <section class="col" aria-labelledby="s42">
       <h3 id="s42"><span class="n">4.2</span>Models and effort levels</h3>
     </section>
+    <div class="wide">
+      <figure id="video-opus-vs-gpt">
+        <Video {...by('opus-vs-gpt').video} label={by('opus-vs-gpt').title} />
+        <figcaption>
+          <b>Figure 6.</b> {by('opus-vs-gpt').title}. {by('opus-vs-gpt').summary} On the Artificial Analysis
+          Intelligence Index (seen <time datetime="2026-12-12">12 Dec 2026</time>) Opus 5.5 xhigh has 58 points at $6.05
+          a task and GPT-6.3 Astra xhigh has 62 at $2.74. One run each.
+          <span class="cap-meta">{meta(by('opus-vs-gpt'))} <a href={blob(by('opus-vs-gpt').report)} rel="noopener">Report</a>.</span>
+        </figcaption>
+      </figure>
+    </div>
     <div class="col">
       <figure id="video-efforts">
         <Video {...by('efforts').video} label={by('efforts').title} />
         <figcaption>
-          <b>Figure 6.</b> {by('efforts').title}: Claude Opus 5.5 at effort low, medium, high and xhigh, each in an
+          <b>Figure 7.</b> {by('efforts').title}: Claude Opus 5.5 at effort low, medium, high and xhigh, each in an
           independent session. {by('efforts').summary} {scoreLine(by('efforts'))}
           <span class="cap-meta">{meta(by('efforts'))} <a href={blob(by('efforts').report)} rel="noopener">Report</a>.</span>
         </figcaption>
@@ -476,7 +487,7 @@ const jsonLd = {
       ))}
     </div>
     <p class="col table-note" style="margin-top:14px">
-      <b>Figure 7.</b> “The last lighthouse”, a 15 s title sequence, by four models from the same brief and docs. Not
+      <b>Figure 8.</b> “The last lighthouse”, a 15 s title sequence, by four models from the same brief and docs. Not
       judged. Tested <time datetime="2026-10-27">27 Oct 2026</time> (the day the clips were added to the repository) ·
       givemotion 0.1.0 (pre-release; first on npm 31 Oct 2026).
     </p>
@@ -502,7 +513,7 @@ const jsonLd = {
         </figure>
       ))}
     </div>
-    <p class="col table-note" style="margin-top:14px"><b>Figure 8.</b> Round-3 remakes, October 2026. The data story's source is in <a href={`${REPO}/tree/main/examples/data-story`} rel="noopener">examples/data-story</a>.</p>
+    <p class="col table-note" style="margin-top:14px"><b>Figure 9.</b> Round-3 remakes, October 2026. The data story's source is in <a href={`${REPO}/tree/main/examples/data-story`} rel="noopener">examples/data-story</a>.</p>
 
     <!-- ============================================================ 5 -->
     <section class="col" id="related" aria-labelledby="s5">

@@ -1,0 +1,237 @@
+{
+  "date": "2026-12-12",
+  "engine": {
+    "version": "0.1.8",
+    "commit": "0be281c"
+  },
+  "machine": "Apple M4 Pro, 12 cores, macOS 26.5.2",
+  "makers": {
+    "opus": {
+      "name": "Claude Opus 5.5",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "cli": "Claude Code",
+      "cliVersion": "2.1.346 (Claude Code)"
+    },
+    "gpt": {
+      "name": "GPT-6.3 Astra",
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "cli": "Codex CLI",
+      "cliVersion": "codex-cli 0.177.3"
+    }
+  },
+  "prices": {
+    "claude-opus-5-5": {
+      "input": 4,
+      "cacheRead": 0.2,
+      "write5m": 5,
+      "write1h": 8,
+      "output": 20
+    },
+    "gpt-6.3-astra": {
+      "implicitWrites": true,
+      "input": 8,
+      "cacheRead": 0.4,
+      "write": 10,
+      "output": 40,
+      "longOver": 272000,
+      "long": {
+        "input": 16,
+        "cacheRead": 0.8,
+        "write": 20,
+        "output": 60
+      }
+    }
+  },
+  "runs": {
+    "opus": {
+      "name": "Claude Opus 5.5",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "cli": "Claude Code",
+      "cliVersion": "2.1.346 (Claude Code)",
+      "started": "2026-12-12T00:49:58.123Z",
+      "finished": "2026-12-12T01:22:04.448Z",
+      "minutes": 32.1,
+      "exit": 0,
+      "modelCalls": 43,
+      "tokens": {
+        "input": 88,
+        "cacheRead": 9294105,
+        "write5m": 0,
+        "write1h": 361530,
+        "write": 0,
+        "output": 169025,
+        "reasoning": 59164,
+        "total": 9824748
+      },
+      "costUSD": 8.13,
+      "costWithLoggedWrites": 8.13,
+      "costReportedByCLI": 8.13,
+      "callsOver272k": 0,
+      "toolCalls": 117,
+      "commands": {
+        "--help": 1,
+        "sfx": 36,
+        "snapshot": 12,
+        "still": 2,
+        "render": 5,
+        "check": 2,
+        "review": 1,
+        "analyze": 2
+      },
+      "code": {
+        "video.html": 63,
+        "js/lib.js": 132,
+        "js/people.js": 168,
+        "js/room.js": 86,
+        "js/story-room.js": 186,
+        "js/sets.js": 107,
+        "js/main.js": 47
+      },
+      "codeLines": 789,
+      "renderSeconds": 20.6,
+      "video": {
+        "seconds": 24,
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "audio": true,
+        "bytes": 77371498
+      },
+      "brief": "open"
+    },
+    "gpt": {
+      "name": "GPT-6.3 Astra",
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "cli": "Codex CLI",
+      "cliVersion": "codex-cli 0.177.3",
+      "started": "2026-12-12T11:51:36.675Z",
+      "finished": "2026-12-12T12:13:58.051Z",
+      "minutes": 22.4,
+      "exit": 0,
+      "modelCalls": 69,
+      "tokens": {
+        "input": 95346,
+        "cacheRead": 5796352,
+        "write5m": 0,
+        "write1h": 0,
+        "write": 0,
+        "output": 36207,
+        "reasoning": 5013,
+        "total": 5927905
+      },
+      "costUSD": 4.72,
+      "costWithLoggedWrites": 4.53,
+      "costReportedByCLI": null,
+      "callsOver272k": 0,
+      "toolCalls": 68,
+      "commands": {
+        "--help": 1,
+        "sfx": 25,
+        "check": 8,
+        "still": 2,
+        "snapshot": 5,
+        "review": 2,
+        "render": 3
+      },
+      "code": {
+        "video.html": 35,
+        "paint.js": 52,
+        "people.js": 171,
+        "home.js": 221,
+        "workflow.js": 216,
+        "stitch.js": 76,
+        "flight.js": 173,
+        "cut.js": 142
+      },
+      "codeLines": 1086,
+      "renderSeconds": 12.1,
+      "video": {
+        "seconds": 24,
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "audio": true,
+        "bytes": 99717916
+      },
+      "brief": "story"
+    }
+  },
+  "prompt": "You are making a short video with givemotion, an engine that turns HTML + CSS (+ JS) into MP4.\nYou have never used it before. Work the way a normal user would.\n\nYour folder is the current directory:\n- `brief.md`: what to make. Read it first and follow it.\n- `SKILL.md`: the docs. Read SKILL.md, and the reference files it points you to, before writing code.\n- `blocks/`: ready-made blocks you may use (each file's header explains it).\n- `./gm`: the givemotion command. Where the docs say `npx givemotion ...`, run `./gm ...` instead\n  (for example `./gm check video.html`, `./gm snapshot video.html -o snap`, `./gm render video.html -o out/video.mp4`).\n- `./sfx`: makes a sound effect from a description with ElevenLabs and saves it as an MP3 (the API key is set up):\n  `./sfx \"soft mechanical keyboard typing, close mic\" audio/typing.mp3 --seconds 2.5`\n  Options: `--seconds 0.5-30` (left out: the model decides), `--influence 0-1` (how literally it follows the text),\n  `--loop` (seamless loop, for ambience). Make as many as you need, up to about 40.\n\nRules\n- Work only inside your folder. Do not read anything outside it (no engine source, no other projects on the disk).\n  Use the network only through `./sfx`.\n- Work alone: no sub-agents. Where the docs suggest a sub-agent as a critic, do that review yourself.\n- Write the composition as `video.html` in your folder (plus any CSS/JS files you want next to it).\n- Use the loop from the docs: write, `check`, `snapshot`, open the images and look at them, fix, repeat.\n  Look at your frames before you call it done.\n- Aim for a real short film with real motion design, not slides.\n- Take the time you need. Nobody will answer questions: decide yourself and finish.\n- Finish by rendering the final video, with its sound, to `out/video.mp4`.\n\nWhen you are done, reply with: the path of the video, its length, the story in two sentences, and what you would\nimprove with more time.\n",
+  "intelligenceIndex": {
+    "source": "Artificial Analysis, Intelligence Index vs. Cost per Task chart, seen 2026-12-12",
+    "opus": {
+      "index": 58,
+      "costPerTaskUSD": 6.05
+    },
+    "gpt": {
+      "index": 62,
+      "costPerTaskUSD": 2.74
+    }
+  },
+  "earlierRuns": {
+    "gptOpenBrief": {
+      "note": "GPT-6.3 Astra on the open brief: a woman and her kitten. Replaced in the comparison because the two films told different stories.",
+      "name": "GPT-6.3 Astra",
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "cli": "Codex CLI",
+      "cliVersion": "codex-cli 0.177.3",
+      "started": "2026-12-12T01:56:24.660Z",
+      "finished": "2026-12-12T02:17:29.232Z",
+      "minutes": 21.1,
+      "exit": 0,
+      "modelCalls": 72,
+      "tokens": {
+        "input": 228508,
+        "cacheRead": 5721856,
+        "write5m": 0,
+        "write1h": 0,
+        "write": 0,
+        "output": 36995,
+        "reasoning": 4215,
+        "total": 5987359
+      },
+      "costUSD": 6.05,
+      "costWithLoggedWrites": 5.6,
+      "costReportedByCLI": null,
+      "callsOver272k": 0,
+      "toolCalls": 71,
+      "commands": {
+        "--help": 1,
+        "sfx": 34,
+        "check": 4,
+        "still": 5,
+        "snapshot": 6,
+        "render": 2,
+        "review": 3
+      },
+      "code": {
+        "video.html": 121,
+        "ink.js": 37,
+        "room.js": 103,
+        "cast.js": 216,
+        "laptop.js": 233,
+        "shots.js": 219
+      },
+      "codeLines": 929,
+      "renderSeconds": 19.2,
+      "video": {
+        "seconds": 24,
+        "width": 1920,
+        "height": 1080,
+        "fps": "30/1",
+        "audio": true,
+        "bytes": 84314441
+      },
+      "brief": "open"
+    }
+  },
+  "briefs": {
+    "open": "# Brief: \"The first workflow\"\n\nMake a short film about **a person learning to use n8n on their laptop**. n8n is a visual automation tool: you drop\nnodes on a canvas, join them with wires, press a button, and data runs through them and does the work for you.\n\nIt is a story about a person, told in pictures. We should care about them, feel where they get stuck, and feel the\nmoment it finally works. How you tell it is up to you: the character, the place, the look, the metaphor, the camera,\nthe ending. Surprise us. A viewer scrolling past should stop, smile, and watch to the end.\n\n## What it must have\n- A person the viewer can recognise and follow from start to end, with a face or a posture that shows what they feel.\n- Their laptop, and a node-and-wire canvas that reads as n8n's kind of tool. Draw your own simplified version.\n- A beginning, a struggle, and a payoff where the workflow runs.\n- Motion that carries from shot to shot, with camera work. It must never feel like slides.\n\n## Keep text to a minimum\nThe pictures tell the story. At most about 12 words on screen in the whole film, not counting tiny labels that are\npart of the laptop's screen. No narration, no captions, no bullet points.\n\n## Sound\nSound effects carry the film: design them yourself and place them exactly on the action. Ambience and a musical bed\nor stingers are welcome if you make them with the same tool. No voice-over and no spoken words.\n\n## Spec\n- 1920x1080, 30 fps, exactly 24 seconds, with sound.\n- Everything you see is drawn by you in HTML/CSS/SVG/canvas/JS. No images, clip art or downloaded assets.\n- Do not copy n8n's logo. The name \"n8n\" may appear as plain text.\n- Fonts: givemotion's built-in fonts (Inter, JetBrains Mono, Playfair Display, Space Grotesk, Bebas Neue, Nunito, Caveat).\n- The first frame must already be interesting. The last 1.5 seconds hold a clean end frame.\n",
+    "story": "# Brief: \"The first workflow\"\n\nMake a short film about **a person learning to use n8n on their laptop**. n8n is a visual automation tool: you drop\nnodes on a canvas, join them with wires, press a button, and data runs through them and does the work for you.\n\nIt is a story about a person, told in pictures. We should care about them, feel where they get stuck, and feel the\nmoment it finally works. This is the story to tell, in this order:\n\n1. A lonely grandfather with a big white moustache and round glasses, who knits, sits alone at a long table laid for\n   seven. Six chairs are empty. His cat and his red yarn are on the table, and he squints at his laptop.\n2. He is trying to automate the invitation to Sunday lunch. On the canvas he places three nodes, \"sunday\", \"family\" and\n   \"lunch?\", and joins them with a wire that is red yarn. The last connection won't hold, and the run stops there.\n3. He keeps trying while evening falls behind him. The wires tangle like yarn, warnings appear, and he gives up with his\n   chin on the laptop.\n4. The cat rolls the ball of yarn over to him. He goes back to his knitting and picks up a dropped stitch, and it shows\n   him the trick: a thread only holds when it goes through the loop.\n5. He does the same with the wire, through the loop and pulled tight. He presses run, all three nodes succeed, and he\n   throws his arms up.\n6. The red yarn flies out of the window and over the town, from window to window, inviting each of the family, while\n   night turns into morning.\n7. The doorbell rings. The same table again, now with every chair taken, lunch served and everyone laughing.\n   \"Next run: Sunday\" is stitched on the tablecloth.\n\nHow you show it is up to you: the design of the characters and the place, the look, the camera, the timing, the sound.\nSurprise us. A viewer scrolling past should stop, smile, and watch to the end.\n\n## What it must have\n- A person the viewer can recognise and follow from start to end, with a face or a posture that shows what they feel.\n- Their laptop, and a node-and-wire canvas that reads as n8n's kind of tool. Draw your own simplified version.\n- A beginning, a struggle, and a payoff where the workflow runs.\n- Motion that carries from shot to shot, with camera work. It must never feel like slides.\n\n## Keep text to a minimum\nThe pictures tell the story. At most about 12 words on screen in the whole film, not counting tiny labels that are\npart of the laptop's screen. No narration, no captions, no bullet points.\n\n## Sound\nSound effects carry the film: design them yourself and place them exactly on the action. Ambience and a musical bed\nor stingers are welcome if you make them with the same tool. No voice-over and no spoken words.\n\n## Spec\n- 1920x1080, 30 fps, exactly 24 seconds, with sound.\n- Everything you see is drawn by you in HTML/CSS/SVG/canvas/JS. No images, clip art or downloaded assets.\n- Do not copy n8n's logo. The name \"n8n\" may appear as plain text.\n- Fonts: givemotion's built-in fonts (Inter, JetBrains Mono, Playfair Display, Space Grotesk, Bebas Neue, Nunito, Caveat).\n- The first frame must already be interesting. The last 1.5 seconds hold a clean end frame.\n"
+  }
+}

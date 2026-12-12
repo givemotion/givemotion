@@ -67,7 +67,8 @@ the soundtrack into one WAV file with a Python script. Its own reviews caught a 
 cropped node label and one frame that blended two scenes, and it fixed all three. It spent 5k tokens on reasoning where
 Opus spent 59k.
 
-Neither model can hear. Opus's mix came out slightly louder (-15.7 LUFS against -17.3), and the comparison video leaves
+Neither model listened to its film. Opus said it can't hear audio, and both mixed by measuring levels and timing. Opus's
+mix came out slightly louder (-15.7 LUFS against -17.3), and the comparison video leaves
 both as they were delivered.
 
 ## How it was run

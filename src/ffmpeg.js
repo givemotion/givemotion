@@ -83,6 +83,9 @@ export function encoderPlan({ format, quality = 'standard', crf, codec, transpar
   // 9.8 s either way), ~150 MB more per encoder. Fixed, not from the worker count: the thread count changes the bytes.
   const threads = ['-threads', '4'];
   const toYuv = (pix) => ['-vf', `format=rgb24,scale=out_color_matrix=bt709:out_range=tv${precise},format=${pix},setparams=colorspace=bt709:color_primaries=bt709:color_trc=iec61966-2-1:range=tv`];
+  // The same conversion with the alpha kept. Left to a bare `format=yuva…`, swscale used the BT.601 matrix and the file
+  // carried no tags, so players (which assume BT.709 at HD sizes) showed every colour of a transparent render shifted.
+  const toYuva = (pix) => ['-vf', `format=rgba,scale=out_color_matrix=bt709:out_range=tv${precise},format=${pix},setparams=colorspace=bt709:color_primaries=bt709:color_trc=iec61966-2-1:range=tv`];
   if (format === 'mp4' || format === 'mkv') {
     if (transparent) throw new Error('MP4 cannot hold transparency. Use --format mov (ProRes 4444) or --format webm (VP9 alpha).');
     const c = codec || 'h264';
@@ -105,14 +108,14 @@ export function encoderPlan({ format, quality = 'standard', crf, codec, transpar
     const pix = transparent ? 'yuva420p' : 'yuv420p';
     return {
       segExt: 'webm', alpha: !!transparent,
-      vf: transparent ? ['-vf', 'format=yuva420p'] : toYuv(pix),
-      vargs: ['-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', String(crf ?? q.vp9crf), '-row-mt', '1', ...threads, '-deadline', 'good', '-cpu-used', quality === 'draft' ? '8' : '4', '-pix_fmt', pix, ...(transparent ? ['-auto-alt-ref', '0'] : colorTags)],
+      vf: transparent ? toYuva(pix) : toYuv(pix),
+      vargs: ['-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', String(crf ?? q.vp9crf), '-row-mt', '1', ...threads, '-deadline', 'good', '-cpu-used', quality === 'draft' ? '8' : '4', '-pix_fmt', pix, ...(transparent ? ['-auto-alt-ref', '0'] : []), ...colorTags],
     };
   }
   if (format === 'mov') {
     if (!info.encoders.prores_ks) throw new Error('Your ffmpeg has no prores_ks encoder.');
     return transparent
-      ? { segExt: 'mov', alpha: true, vf: ['-vf', 'format=yuva444p10le'], vargs: ['-c:v', 'prores_ks', '-profile:v', '4', ...threads, '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-vendor', 'apl0'] }
+      ? { segExt: 'mov', alpha: true, vf: toYuva('yuva444p10le'), vargs: ['-c:v', 'prores_ks', '-profile:v', '4', ...threads, '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-vendor', 'apl0', ...colorTags] }
       : { segExt: 'mov', vf: toYuv('yuv422p10le'), vargs: ['-c:v', 'prores_ks', '-profile:v', '3', ...threads, '-pix_fmt', 'yuv422p10le', '-vendor', 'apl0', ...colorTags] };
   }
   if (format === 'gif') {
@@ -120,6 +123,33 @@ export function encoderPlan({ format, quality = 'standard', crf, codec, transpar
     return { segExt: 'mkv', needsFinalTranscode: true, vf: [], vargs: ['-c:v', 'ffv1', '-level', '3', ...threads, '-pix_fmt', transparent ? 'bgra' : 'bgr0'] };
   }
   throw new Error(`Unknown format "${format}". Use mp4, webm, mov, gif, png (frames) or mkv.`);
+}
+
+/**
+ * A transparent .mov in HEVC (`--codec h265`): the small file for Apple software, made in one pass from the ProRes parts
+ * when they are joined. The parts stay ProRes: ffmpeg does not carry HEVC's alpha layer through a stream copy, so joined
+ * HEVC parts come out unreadable. Returns the encoder's arguments, or null when the output is not one of these.
+ * @param {{ format: string, codec?: string, transparent?: boolean, quality?: string, crf?: number }} o
+ * @returns {{ vf: string, vargs: string[] } | null}
+ */
+export function hevcAlphaFinish({ format, codec, transparent, quality, crf }) {
+  if (format !== 'mov' || !transparent || (codec !== 'h265' && codec !== 'hevc')) return null;
+  // VideoToolbox reads the colours as premultiplied. It gets them as YUV: given RGB frames with these tags it converts
+  // the transfer curve too, and the colours shift.
+  const flags = 'flags=accurate_rnd+full_chroma_int+full_chroma_inp';
+  return {
+    vf: `scale=in_color_matrix=bt709:in_range=tv:${flags},format=gbrap,premultiply=inplace=1,scale=out_color_matrix=bt709:out_range=tv:${flags},format=ayuv,setparams=colorspace=bt709:color_primaries=bt709:color_trc=iec61966-2-1:range=tv`,
+    // (-q:v is 1-100, higher is better: standard 86, high 90; under 80 dark gradients show blocks. A keyframe every 8
+    // frames keeps scrubbing in an editor as quick as with ProRes.)
+    vargs: ['-c:v', 'hevc_videotoolbox', '-q:v', String(Math.min(100, Math.max(40, 104 - (crf ?? qualitySettings(quality).crf)))), '-alpha_quality', '0.95', '-g', '8', '-bf', '0', '-tag:v', 'hvc1', '-pix_fmt', 'ayuv',
+      '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'tv'],
+  };
+}
+
+/** Can this ffmpeg write HEVC with transparency? (VideoToolbox, so only on a Mac, and an ffmpeg new enough to take `ayuv`.) */
+export function hasHevcAlpha() {
+  const r = spawnSync(ffmpegPath(), ['-hide_banner', '-h', 'encoder=hevc_videotoolbox'], { encoding: 'utf8' });
+  return !r.error && /alpha_quality/.test(r.stdout || '') && /\bayuv\b/.test(r.stdout || '');
 }
 
 /**
@@ -277,7 +307,7 @@ export async function mixAudio({ audio, out, format, duration }) {
   return run(args);
 }
 
-export async function finalize({ segments, listFile, out, format, duration, audio = [], fps, plan, transparent }) {
+export async function finalize({ segments, listFile, out, format, duration, audio = [], fps, plan, transparent, finish = null }) {
   writeFileSync(listFile, segments.map((s) => `file '${s.replace(/'/g, "'\\''")}'`).join('\n'));
   const args = ['-f', 'concat', '-safe', '0', '-i', listFile];
   const { filters, labels } = audioChains(audio, args, 1);
@@ -285,6 +315,7 @@ export async function finalize({ segments, listFile, out, format, duration, audi
     const gifArgs = [...args, '-filter_complex', `[0:v]split[s0][s1];[s0]palettegen=max_colors=256:stats_mode=full${transparent ? ':reserve_transparent=1' : ''}[p];[s1][p]paletteuse=dither=sierra2_4a${transparent ? ':alpha_threshold=128' : ''}`, '-loop', '0', out];
     return run(gifArgs);
   }
+  const video = finish ? ['-vf', finish.vf, ...finish.vargs] : ['-c:v', 'copy'];
   if (labels.length) {
     // A silent bed as long as the video keeps the mix aligned to t=0 and the right length.
     const bed = audio.length + 1;
@@ -292,12 +323,12 @@ export async function finalize({ segments, listFile, out, format, duration, audi
     filters.push(`[${bed}:a]asetpts=PTS-STARTPTS[bed]`);
     filters.push(`[bed]${labels.join('')}amix=inputs=${labels.length + 1}:normalize=0:duration=first:dropout_transition=0,${PEAK_LIMIT},atrim=0:${duration.toFixed(4)}[aout]`);
     args.push('-filter_complex', filters.join(';'), '-map', '0:v', '-map', '[aout]');
-    args.push('-c:v', 'copy');
+    args.push(...video);
     if (format === 'webm') args.push('-c:a', 'libopus', '-b:a', '160k');
     else if (format === 'mov') args.push('-c:a', 'pcm_s16le');
     else args.push('-c:a', 'aac', '-b:a', '192k');
   } else {
-    args.push('-map', '0:v', '-c:v', 'copy');
+    args.push('-map', '0:v', ...video);
   }
   if (format === 'mp4' || format === 'mov') args.push('-movflags', '+faststart');
   args.push(out);

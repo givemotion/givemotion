@@ -60,7 +60,7 @@ Render options
   --format <f>           mp4 | webm | mov | gif | png
   --quality <q>          draft | standard (default) | high | max
   --crf <n>              Override encoder quality (lower = better)
-  --codec <c>            h264 (default) | h265 | av1   (mp4 only)
+  --codec <c>            h264 (default) | h265 | av1   (mp4); h265 with --transparent and .mov: small HEVC with alpha (Mac)
   --hardware             Use the GPU video encoder (NVENC/VideoToolbox). On a Mac it is on by default once it encodes
                          reproducibly; --no-hardware turns it off
   --scale <n>            Render at n× resolution (2 → 4K from a 1080p layout; 4/3 → 1440p). A fraction must give

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { findChrome } from '../src/browser.js';
-import { ffmpegInfo, ffmpegPath, probe } from '../src/ffmpeg.js';
+import { ffmpegInfo, ffmpegPath, hasHevcAlpha, probe } from '../src/ffmpeg.js';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { render, stills, check, snapshot, inspect } from '../src/api.js';
 
@@ -357,6 +357,45 @@ test('transparent ProRes keeps alpha', { skip: skip || (!ffmpegInfo()?.encoders.
   const out = join(d, 'a.mov');
   await render(f, { output: out, transparent: true, ...quiet });
   assert.ok(probe(out).hasVideo);
+});
+
+// Two squares, one half transparent, on nothing. Read back as players do at HD sizes: BT.709.
+const overlay = (d) => {
+  const f = comp(d, 'o.html', `<div style="position:absolute;left:0;top:0;width:400px;height:400px;background:#ff8fa3"></div><div style="position:absolute;left:400px;top:0;width:400px;height:400px;background:#2ecc71"></div><div style="position:absolute;left:800px;top:0;width:400px;height:400px;background:rgba(52,152,219,.5)"></div>`, 'data-width="1280" data-height="720" data-duration="2.5"');
+  writeFileSync(f, readFileSync(f, 'utf8').replace('background:#111;', 'background:transparent;'));
+  return f;
+};
+const pixels = (file, decoder = []) => [200, 600, 1000, 1240].map((x) => [...execFileSync(ffmpegPath(), ['-v', 'error', ...decoder, '-ss', '1.5', '-i', file, '-frames:v', '1',
+  '-vf', `scale=in_color_matrix=bt709:in_range=tv:flags=accurate_rnd+full_chroma_int,format=rgba,crop=2:2:${x}:200`, '-f', 'rawvideo', '-']).subarray(0, 4)]);
+const near = (got, want, by, what) => got.forEach((v, i) => assert.ok(Math.abs(v - want[i]) <= by, `${what}: ${got} instead of ${want}`));
+const colourTags = (file) => execFileSync(ffmpegPath().replace(/ffmpeg(\.exe)?$/i, 'ffprobe$1'), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_space,color_transfer,color_primaries', '-of', 'default=nk=1:nw=1', file], { encoding: 'utf8' }).trim().split(/\s+/);
+
+test('transparent renders keep the page colours (.mov and .webm), and say which colours they hold', { skip: skip || (!(ffmpegInfo()?.encoders.prores_ks && ffmpegInfo()?.encoders.libvpx_vp9) && 'no prores or vp9') }, async () => {
+  const d = tmp(), f = overlay(d);
+  for (const [ext, decoder, by] of [['mov', [], 1], ['webm', ['-c:v', 'libvpx-vp9'], 4]]) {
+    const out = join(d, 'o.' + ext);
+    await render(f, { output: out, transparent: true, ...quiet });
+    const [pink, green, half, empty] = pixels(out, decoder);
+    near(pink, [255, 143, 163, 255], by, ext + ' pink');
+    near(green, [46, 204, 113, 255], by, ext + ' green');
+    near(half, [52, 152, 219, 128], by, ext + ' half blue');
+    assert.equal(empty[3], 0, ext + ' empty');
+    assert.deepEqual(colourTags(out), ['bt709', 'iec61966-2-1', 'bt709'], ext);
+  }
+});
+
+test('--codec h265 makes a transparent .mov small: HEVC in one pass from the same ProRes parts', { skip: skip || (!hasHevcAlpha() && 'no HEVC with alpha here') }, async () => {
+  const d = tmp(), f = overlay(d), out = join(d, 'o.mov');
+  const big = await render(f, { output: out, transparent: true, ...quiet });
+  const small = await render(f, { output: out, transparent: true, codec: 'h265', ...quiet });
+  assert.equal(small.parts.rendered, 0, 'the parts are the same');
+  assert.equal(small.encoder, 'hevc_videotoolbox');
+  assert.ok(small.bytes < big.bytes / 5, `${small.bytes} of ${big.bytes} bytes`);
+  assert.equal(probe(out).duration, 2.5);
+  const [pink, green, half] = pixels(out);
+  near(pink.slice(0, 3), [255, 143, 163], 4, 'pink');
+  near(green.slice(0, 3), [46, 204, 113], 4, 'green');
+  near(half.slice(0, 3), [26, 76, 110], 4, 'half blue, premultiplied');
 });
 
 test('every block renders without errors', { skip }, async () => {

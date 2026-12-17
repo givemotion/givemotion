@@ -62,3 +62,5 @@ benchmarks/vs-hyperframes/hf/
 bench/agents/
 test/fixtures/media/
 bench/styles/runs/
+bench/duel/runs/
+bench/duel/compare/media/

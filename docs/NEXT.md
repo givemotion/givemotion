@@ -7,6 +7,16 @@ named after the task (`git checkout -b task/anchors`), pull `main` and run `npm 
 merge often. If two tasks touch the same file, keep the changes small and merge the first one before starting the
 second. Do not reformat files you are not changing.
 
+## Open: from the two-model duel (2026-12-12, `docs/experiments/2026-12-opus-vs-gpt.md`)
+
+- **Codex's default sandbox on macOS blocks Chrome.** Touches `src/browser.js`, `src/cli.js` (`doctor`), the skill.
+  `render`, `check`, `snapshot` and `still` exit with `Chrome exited (SIGTRAP) ... bootstrap_check_in ... Permission
+  denied (1100)` inside `codex` with `workspace-write`. Find out whether a Chrome flag avoids the Mach port rendezvous;
+  if not, recognise the error and say what to approve. Repro: `codex sandbox -- npx givemotion still page.html`.
+- **The text-steadying turn also tilts elements without text.** Touches `steadyText` in `src/runtime/runtime.js`. Inline
+  transforms skip the `hasText` test that CSS animations get, so a tweened 1,560 px line or a video card is drawn about
+  0.04 degrees off level and shows a one-pixel step. Add the test there too, and keep 1 == N workers.
+
 ## Open: from the style showcase (2026-12-04, `docs/experiments/2026-12-styles-showcase.md`)
 
 - **WebGL on the real GPU.** Touches `src/browser.js`. WebGL now works on default settings, but via SwiftShader (CPU)

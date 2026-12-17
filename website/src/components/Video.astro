@@ -9,12 +9,14 @@ interface Props {
   seconds: number;
   label: string;
   eager?: boolean;
+  /** The clip has a soundtrack worth hearing: play it with sound, once, instead of muted on a loop. */
+  sound?: boolean;
 }
-const { src, poster, width, height, seconds, label, eager = false } = Astro.props;
+const { src, poster, width, height, seconds, label, eager = false, sound = false } = Astro.props;
 const dur = `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
 ---
 <div class="vid" style={`aspect-ratio:${width}/${height}`}>
-  <button type="button" class="vid-btn" data-src={src} aria-label={`Play video: ${label} (${seconds} seconds)`}>
+  <button type="button" class="vid-btn" data-src={src} data-sound={sound ? '' : undefined} aria-label={`Play video: ${label} (${seconds} seconds)`}>
     <img
       src={poster}
       width={width}
@@ -24,7 +26,7 @@ const dur = `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padS
       fetchpriority={eager ? 'high' : 'auto'}
       decoding="async"
     />
-    <span class="vid-play" aria-hidden="true">Play · {dur}</span>
+    <span class="vid-play" aria-hidden="true">Play{sound ? ' with sound' : ''} · {dur}</span>
   </button>
   <noscript><a class="vid-noscript" href={src}>Watch the video (MP4)</a></noscript>
 </div>

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { ensureChrome, FramePage, CACHE_DIR } from './browser.js';
 import { machineLimits, browserMB, reserve, demand, fairShare, atExit, handleSignals } from './machine.js';
 import { startServer, safeJoin } from './server.js';
-import { requireFfmpeg, encoderPlan, openSegmentWriter, finalize, mixAudio, probe, qualitySettings, wantsHardware, encoderIsReproducible } from './ffmpeg.js';
+import { requireFfmpeg, encoderPlan, hevcAlphaFinish, hasHevcAlpha, openSegmentWriter, finalize, mixAudio, probe, qualitySettings, wantsHardware, encoderIsReproducible } from './ffmpeg.js';
 import { pagePrints } from './parts.js';
 import { parseScale } from './args.js';
 
@@ -280,7 +280,7 @@ export async function render(input, opts = {}) {
   if (format === 'png' && /\.png$/i.test(out) && !out.includes('%')) throw new Error(`-o ${basename(out)} would render every frame into a folder of that name. For one frame: givemotion still -t <seconds> -o ${basename(out)}. For all frames: -o frames/ (or frames/%04d.png).`);
   // (an unknown quality or codec was silently replaced by the default; a bad --crf reached ffmpeg)
   if (opts.quality != null && !['draft', 'standard', 'high', 'max'].includes(opts.quality)) throw new Error(`Bad quality "${opts.quality}": use draft, standard, high or max.`);
-  if (opts.codec != null && !['h264', 'h265', 'hevc', 'av1'].includes(opts.codec)) throw new Error(`Bad codec "${opts.codec}": use h264, h265 or av1 (MP4).`);
+  if (opts.codec != null && !['h264', 'h265', 'hevc', 'av1'].includes(opts.codec)) throw new Error(`Bad codec "${opts.codec}": use h264, h265 or av1 (MP4), or h265 for a small transparent .mov.`);
   if (opts.crf != null && !(Number.isInteger(+opts.crf) && +opts.crf >= 0 && +opts.crf <= 63)) throw new Error(`Bad --crf "${opts.crf}": use a whole number from 0 (best) to 63.`);
   if (opts.crf != null) opts = { ...opts, crf: +opts.crf };
   if (opts.workers != null && !(Number.isInteger(+opts.workers) && +opts.workers >= 1)) throw new Error(`Bad --workers "${opts.workers}": use a whole number, 1 or more.`);
@@ -293,6 +293,8 @@ export async function render(input, opts = {}) {
   let hardware = format === 'png' ? false : wantsHardware({ hardware: opts.hardware, format, transparent, quality: opts.quality, codec: opts.codec, info });
   if (hardware === 'auto') hardware = encoderIsReproducible(encoderPlan({ format, quality: opts.quality, crf: opts.crf, codec: opts.codec, transparent, info, hardware: true }), info, { cacheFile: join(CACHE_DIR, 'hardware-encoders.json'), tmp: opts.tmpdir });
   const plan = format === 'png' ? null : encoderPlan({ format, quality: opts.quality, crf: opts.crf, codec: opts.codec, transparent, info, hardware });
+  const finish = hevcAlphaFinish({ format, codec: opts.codec, transparent, quality: opts.quality, crf: opts.crf });
+  if (finish && !hasHevcAlpha()) throw new Error('HEVC with transparency needs a Mac and a recent ffmpeg. Leave out --codec for ProRes 4444 (.mov), or use -o out.webm for VP9 with alpha.');
   const shutter = opts.shutter ?? 0.5;
 
   if (AUDIO_FORMATS[extname(out).toLowerCase()] && !opts.format) {
@@ -607,7 +609,7 @@ export async function render(input, opts = {}) {
       phase('encode');
       mkdirSync(dirname(out), { recursive: true });
       const segments = parts ? parts.list.map((p) => p.file) : segmentFiles;
-      await finalize({ segments, listFile: join(tmp, 'list.txt'), out, format, duration: nFrames / fps, audio: media.audio.map((a) => ({ ...a, start: a.start - f0 / fps, end: a.end - f0 / fps })).filter((a) => a.end > 0), fps, plan, transparent });
+      await finalize({ segments, listFile: join(tmp, 'list.txt'), out, format, duration: nFrames / fps, audio: media.audio.map((a) => ({ ...a, start: a.start - f0 / fps, end: a.end - f0 / fps })).filter((a) => a.end > 0), fps, plan, transparent, finish });
       if (parts && keepParts) {
         writeFileSync(join(parts.dir, 'parts.json'), JSON.stringify({ settings: parts.settings, shared: parts.deps.shared, clips: parts.deps.clips, parts: parts.list.map(({ a, b, fp }) => ({ a, b, fp })) }));
         // parts of an older, longer video
@@ -620,7 +622,7 @@ export async function render(input, opts = {}) {
     const elapsed = (Date.now() - t0) / 1000;
     const summary = {
       output: out, format, width: size.width, height: size.height, fps, frames: nFrames, duration: nFrames / fps,
-      seconds: +elapsed.toFixed(2), renderFps: +(nFrames / elapsed).toFixed(1), reusedFrames: reused, workers: nWorkers, capture: ctx.page.mode, encoder: plan ? plan.vargs[plan.vargs.indexOf('-c:v') + 1] : 'png',
+      seconds: +elapsed.toFixed(2), renderFps: +(nFrames / elapsed).toFixed(1), reusedFrames: reused, workers: nWorkers, capture: ctx.page.mode, encoder: plan ? (finish || plan).vargs[(finish || plan).vargs.indexOf('-c:v') + 1] : 'png',
       motionBlur: auto ? { mode: 'auto', frames: todoFrames, blurred: blurStats.blurred, elements: blurStats.samples } : { mode: blur.mode, samples: blurSamples },
       parts: keepParts ? { total: parts.list.length, reused: parts.list.filter((p) => p.keep).length, rendered: parts.list.filter((p) => !p.keep).length, folder: parts.dir, bytes: partsBytes, late: parts.deps.clips.reduce((n, c) => n + c.units.length, 0), lateOff: parts.deps.fine } : null,
       bytes: format === 'png' ? null : statSync(out).size,

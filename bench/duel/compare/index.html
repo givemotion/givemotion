@@ -1,0 +1,148 @@
+<!doctype html>
+<!--
+  The duel's comparison video: both films side by side → one turn each, with its own sound → scoreboard → the same
+  story moments next to each other. Numbers come from numbers.js (written by run.mjs stats); films and sounds from media/.
+-->
+<html data-width="1920" data-height="1080" data-fps="30" data-duration="74">
+<head>
+<meta charset="utf-8">
+<title>Claude Opus 5.5 vs GPT-6.3 Astra, both at xhigh</title>
+<style>
+  :root { --bg:#131415; --ink:#f5f2ec; --muted:#a5a199; --line:#34363a; --opus:#ee8259; --gpt:#63d8b4; --panel:#1c1e20; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter, sans-serif; overflow:hidden; }
+  .abs { position:absolute; }
+  .glow { position:absolute; width:1100px; height:1100px; border-radius:50%; opacity:.16; pointer-events:none; }
+  #gA { left:-320px; top:-60px; background:radial-gradient(closest-side, var(--opus), transparent); }
+  #gB { right:-320px; top:-60px; background:radial-gradient(closest-side, var(--gpt), transparent); }
+  .o { color:var(--opus); } .g { color:var(--gpt); }
+  .head { position:absolute; left:120px; right:120px; top:64px; margin:0; font:700 68px/1.12 'Space Grotesk'; letter-spacing:-.025em; }
+  /* straight lines and films: opt out of the engine's 0.04 degree text-steadying turn, which shows on long edges */
+  .card, .row, .bar > i { rotate:0deg; }
+  /* films */
+  .card { position:absolute; left:0; top:0; width:1280px; height:720px; transform-origin:0 0; }
+  .frame { position:absolute; inset:0; border-radius:26px; overflow:hidden; background:#000; box-shadow:0 30px 90px #0009; }
+  .frame video, .frame img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  .edge { position:absolute; inset:-5px; border-radius:31px; border:5px solid; opacity:0; }
+  .tag { position:absolute; left:0; top:0; white-space:nowrap; transform-origin:0 0; display:flex; align-items:center; gap:20px; font:700 52px/1 'Space Grotesk'; letter-spacing:-.02em; }
+  .pill { font:600 30px/1 'JetBrains Mono'; letter-spacing:0; padding:10px 18px 12px; border-radius:999px; border:3px solid; }
+  .bar { position:absolute; height:8px; border-radius:4px; background:#2c2e31; overflow:hidden; }
+  .bar i { position:absolute; inset:0; transform-origin:0 50%; }
+  .snd { position:absolute; display:flex; align-items:center; gap:16px; font:600 30px 'Inter'; color:var(--ink); }
+  .eq { display:flex; align-items:flex-end; gap:5px; height:32px; }
+  .eq i { width:7px; height:32px; border-radius:3px; transform-origin:50% 100%; animation:eq .62s ease-in-out infinite alternate; }
+  .eq i:nth-child(2){animation-duration:.43s}.eq i:nth-child(3){animation-duration:.74s}.eq i:nth-child(4){animation-duration:.51s}
+  @keyframes eq { from { transform:scaleY(.22) } to { transform:scaleY(1) } }
+  .made { position:absolute; display:flex; align-items:center; gap:18px; font-size:30px; color:var(--muted); }
+  .made img { height:46px; display:block; }
+  /* scoreboard */
+  .cost { position:absolute; top:478px; width:480px; text-align:center; }
+  .cost b { display:block; font:700 120px/1 'Space Grotesk'; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+  .cost span { display:block; margin-top:14px; font-size:30px; color:var(--muted); }
+  .row { position:absolute; left:590px; width:740px; height:76px; border-bottom:2px solid var(--line); display:grid; grid-template-columns:190px 1fr 190px; align-items:center; }
+  .row span { text-align:center; font-size:30px; color:var(--muted); white-space:nowrap; }
+  .row b { font:600 38px 'JetBrains Mono'; letter-spacing:-.03em; } .row b:last-child { text-align:right; }
+  .row b.lose { opacity:.62; font-weight:500; }
+</style>
+</head>
+<body>
+  <div class="glow" id="gA"></div><div class="glow" id="gB"></div>
+
+  <h1 class="head abs" id="h3" data-start="0" data-duration="2.7" style="text-align:center;top:110px">Same idea, two models</h1>
+
+  <div class="card" id="cO"><div class="edge" style="border-color:var(--opus)"></div><div class="frame">
+    <img src="media/opus-first.jpg" data-start="0" data-duration="29.8"><img src="media/opus-last.jpg" data-start="23.4" data-duration="26.6">
+    <video src="media/opus.mp4" data-start="0" data-duration="24" data-volume="1"></video>
+    <video src="media/opus.mp4" data-start="25.2" data-duration="24" muted></video>
+    <img src="media/opus-last.jpg" data-start="50" data-duration="24">
+    <video src="media/opus.mp4" data-start="61.8" data-duration="2" data-from="7.9" muted></video>
+    <video src="media/opus.mp4" data-start="63.8" data-duration="2" data-from="11.95" muted></video>
+    <video src="media/opus.mp4" data-start="65.8" data-duration="2" data-from="14.5" muted></video>
+    <video src="media/opus.mp4" data-start="67.8" data-duration="2" data-from="17.1" muted></video>
+    <video src="media/opus.mp4" data-start="69.8" data-duration="2.6" data-from="21.4" muted></video></div></div>
+  <div class="card" id="cG"><div class="edge" style="border-color:var(--gpt)"></div><div class="frame">
+    <img src="media/gpt-first.jpg" data-start="0" data-duration="30.8"><img src="media/gpt-last.jpg" data-start="48.4" data-duration="25.6">
+    <video src="media/gpt.mp4" data-start="0" data-duration="24" muted></video>
+    <video src="media/gpt.mp4" data-start="25.2" data-duration="24" data-volume="1"></video>
+    <video src="media/gpt.mp4" data-start="61.8" data-duration="2" data-from="4.6" muted></video>
+    <video src="media/gpt.mp4" data-start="63.8" data-duration="2" data-from="11.0" muted></video>
+    <video src="media/gpt.mp4" data-start="65.8" data-duration="2" data-from="14.2" muted></video>
+    <video src="media/gpt.mp4" data-start="67.8" data-duration="2" data-from="17.3" muted></video>
+    <video src="media/gpt.mp4" data-start="69.8" data-duration="2.6" data-from="21.4" muted></video></div></div>
+  <div class="tag" id="tO" data-start="0"><span>Claude Opus 5.5</span><span class="pill o">xhigh</span></div>
+  <div class="tag" id="tG" data-start="0"><span>GPT-6.3 Astra</span><span class="pill g">xhigh</span></div>
+
+  <div class="abs turn" data-start="0" data-duration="24.2" style="inset:0">
+    <div class="bar" style="left:60px;top:936px;width:1280px"><i id="pO" style="background:var(--opus)"></i></div>
+    <div class="snd" style="left:60px;top:972px"><div class="eq"></div>Sound by Claude Opus 5.5</div>
+  </div>
+  <div class="abs turn" data-start="25.2" data-duration="24.2" style="inset:0">
+    <div class="bar" style="left:580px;top:936px;width:1280px"><i id="pG" style="background:var(--gpt)"></i></div>
+    <div class="snd" style="left:580px;top:972px"><div class="eq"></div>Sound by GPT-6.3 Astra</div>
+  </div>
+  <div class="made" id="made" data-check="carry-ok" data-start="0" style="right:60px;top:968px">Generated with <img src="../../../docs/media/logo/wordmark-dark.svg" alt="givemotion"></div>
+
+  <h1 class="head abs" id="h4" data-start="61" data-duration="13" style="text-align:center;top:110px">Same moment, two takes</h1>
+
+  <section class="abs" id="score" data-start="49.4" data-duration="11.9" style="inset:0">
+    <div class="cost" style="left:70px"><b class="o" id="costO"></b><span>to make this film,<br>at API list prices</span></div>
+    <div class="cost" style="left:1370px"><b class="g" id="costG"></b><span>to make this film,<br>at API list prices</span></div>
+    <div id="rows"></div>
+    <div class="made" id="made2" style="left:0;right:0;top:88px;justify-content:center;font-size:36px;color:var(--ink)">Generated with <img src="../../../docs/media/logo/wordmark-dark.svg" alt="givemotion" style="height:60px"></div>
+  </section>
+
+  <div id="sfx">
+    <audio src="media/sfx/bed.mp3" data-start="49.2" data-volume="0.16" data-duration="24.8" data-fade-in="1.5" data-fade-out="3" loop></audio>
+    <audio src="media/sfx/whoosh.mp3" data-start="24.2" data-volume="0.3"></audio>
+    <audio src="media/sfx/whoosh.mp3" data-start="49.4" data-volume="0.3"></audio>
+    <audio src="media/sfx/whoosh.mp3" data-start="61" data-volume="0.3"></audio>
+    <audio src="media/sfx/tick.mp3" data-start="50.6" data-volume="0.9"></audio>
+    <audio src="media/sfx/tick.mp3" data-start="50.78" data-volume="0.9"></audio>
+    <audio src="media/sfx/tick.mp3" data-start="50.96" data-volume="0.9"></audio>
+    <audio src="media/sfx/tick.mp3" data-start="51.14" data-volume="0.9"></audio>
+    <audio src="media/sfx/tick.mp3" data-start="51.32" data-volume="0.9"></audio>
+    <audio src="media/sfx/tick.mp3" data-start="51.5" data-volume="0.9"></audio>
+    <audio src="media/sfx/tick.mp3" data-start="51.68" data-volume="0.9"></audio>
+    <audio src="media/sfx/tick.mp3" data-start="51.86" data-volume="0.9"></audio>
+    <audio src="media/sfx/tick.mp3" data-start="52.04" data-volume="0.9"></audio>
+    <audio src="media/sfx/chime.mp3" data-start="52.5" data-volume="0.5"></audio>
+  </div>
+
+<script src="numbers.js"></script>
+<script>
+  document.querySelectorAll('.eq').forEach((e, n) => { e.innerHTML = '<i></i><i></i><i></i><i></i>'; e.querySelectorAll('i').forEach((i) => { i.style.background = n ? 'var(--gpt)' : 'var(--opus)'; }); });
+  const $ = (s) => document.querySelector(s);
+
+  const tl = gm.timeline(null, { global: true });
+  tl.from('#h3', { y: 24, duration: 0.5, ease: 'expo.out' }, 0).to('#h3', { y: -40, opacity: 0, duration: 0.3, ease: 'power2.in' }, 2.2);
+
+  // ------------------------------------------------------------------ the two films
+  const S = { eqO: [60, 330, .6875], eqG: [980, 330, .6875], bigO: [60, 186, 1], smallG: [1400, 417, .359375], smallO: [60, 417, .359375], bigG: [580, 186, 1], topO: [90, 196, .34375], topG: [1390, 196, .34375] };
+  const tagAt = ([x, y, s]) => ({ x, y: y - (s > .9 ? 84 : s > .5 ? 74 : 70), scale: s > .9 ? 1 : s > .5 ? .86 : .82 });
+  const go = (k, st, t, d = 0.9, ease = 'power3.inOut') => { const [x, y, scale] = S[st]; tl.to('#c' + k, { x, y, scale, duration: d, ease, arc: 0 }, t).to('#t' + k, { ...tagAt(S[st]), duration: d, ease, arc: 0 }, t); };
+  for (const k of ['O', 'G']) { const [x, y, scale] = S['eq' + k]; tl.set('#c' + k, { x, y, scale }, 0).set('#t' + k, tagAt(S['eq' + k]), 0); }
+  const dim = { filter: 'brightness(0.34) saturate(0.6) blur(9px)' }, lit = { filter: 'brightness(1) saturate(1) blur(0px)' };
+  const light = (k, on, t) => tl.to(`#c${k} .frame`, { ...(on ? lit : dim), duration: 0.7, ease: 'sine.inOut' }, t).to(`#c${k} .edge`, { opacity: on ? 1 : 0, duration: 0.5 }, t).to('#t' + k, { opacity: on ? 1 : 0.5, duration: 0.5 }, t);
+  tl.set('.frame', lit, 0);
+  go('O', 'bigO', 2.3); go('G', 'smallG', 2.3); light('O', true, 2.3); light('G', false, 2.3);
+  go('O', 'smallO', 24.2); go('G', 'bigG', 24.2); light('O', false, 24.2); light('G', true, 24.2);
+  go('O', 'topO', 49.4); go('G', 'topG', 49.4); light('O', true, 49.4); light('G', true, 49.4);
+  go('O', 'eqO', 61); go('G', 'eqG', 61);
+  tl.fromTo('#pO', { scaleX: 0 }, { scaleX: 1, duration: 24, ease: 'none' }, 0).fromTo('#pG', { scaleX: 0 }, { scaleX: 1, duration: 24, ease: 'none' }, 25.2)
+    .set('.turn', { opacity: 0 }, 0).to('.turn', { opacity: 1, duration: 0.5 }, 2.9).to('.turn', { opacity: 0, duration: 0.3 }, 23.9).set('.turn', { opacity: 1 }, 25.2).to('.turn', { opacity: 0, duration: 0.3 }, 49.1)
+    .from('#made', { opacity: 0, duration: 0.6 }, 0.2).to('#made', { opacity: 0, duration: 0.3 }, 49.2).to('#made', { opacity: 1, duration: 0.5 }, 61.4)
+    .from('#h4', { y: 40, opacity: 0, duration: 0.6, ease: 'expo.out' }, 61.4)
+    .to('#gA', { opacity: 0.3, duration: 1 }, 2.3).to('#gB', { opacity: 0.05, duration: 1 }, 2.3)
+    .to('#gA', { opacity: 0.05, duration: 1 }, 24.2).to('#gB', { opacity: 0.3, duration: 1 }, 24.2)
+    .to('#gA, #gB', { opacity: 0.18, duration: 1 }, 49.4);
+
+  // ------------------------------------------------------------------ the scoreboard
+  $('#costO').textContent = N.cost[0]; $('#costG').textContent = N.cost[1];
+  $('#rows').innerHTML = N.rows.map(([label, a, b, win], i) => `<div class="row" style="top:${190 + i * 88}px"><b class="o ${win === 1 ? 'lose' : ''}">${a}</b><span>${label}</span><b class="g ${win === 0 ? 'lose' : ''}">${b}</b></div>`).join('');
+  tl.from('#made2', { opacity: 0, duration: 0.6 }, 50.2)
+    .from('.cost', { y: 50, opacity: 0, duration: 0.6, ease: 'expo.out', stagger: 0.15 }, 50.1)
+    .from('.row', { y: 36, opacity: 0, duration: 0.5, ease: 'expo.out', stagger: 0.18 }, 50.6)
+    .to('#score', { opacity: 0, duration: 0.35, ease: 'power2.in' }, 60.9);
+</script>
+</body>
+</html>

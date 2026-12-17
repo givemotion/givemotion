@@ -120,7 +120,7 @@ export interface RenderOptions extends OpenOptions {
   quality?: 'draft' | 'standard' | 'high' | 'max';
   /** Encoder quality override (lower is better). */
   crf?: number;
-  /** Video codec for MP4 (default h264). */
+  /** Video codec for MP4 (default h264). `h265` with `transparent` and a `.mov` output: HEVC with alpha instead of ProRes 4444 (on a Mac). */
   codec?: 'h264' | 'h265' | 'hevc' | 'av1';
   /** Use the GPU video encoder (NVENC/VideoToolbox). Default: on for a Mac once it encodes reproducibly. */
   hardware?: boolean | 'auto';

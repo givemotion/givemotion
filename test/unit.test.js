@@ -82,6 +82,12 @@ test('hardware encoder: auto on macOS for H.264/HEVC MP4 only; reproducibility c
   assert.equal(encoderIsReproducible({ ...plan, vargs: ['-c:v', 'no_such_encoder'] }, real, { cacheFile }), false);
 });
 
+test('HEVC with alpha is only for a transparent .mov asked for with --codec h265', async () => {
+  const { hevcAlphaFinish } = await import('../src/ffmpeg.js');
+  assert.ok(hevcAlphaFinish({ format: 'mov', transparent: true, codec: 'h265' }));
+  for (const o of [{ format: 'mov', transparent: true }, { format: 'mov', codec: 'h265' }, { format: 'webm', transparent: true, codec: 'h265' }, { format: 'mp4', codec: 'h265' }]) assert.equal(hevcAlphaFinish(o), null, JSON.stringify(o));
+});
+
 test('segment writer: killing one that was never ended does not crash the process (the real error is what surfaces)', async () => {
   const { spawnSync } = await import('node:child_process');
   const { ffmpegInfo } = await import('../src/ffmpeg.js');

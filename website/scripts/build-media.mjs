@@ -24,6 +24,9 @@ const posterAt = {
   'lighthouse-opus': 12, 'lighthouse-sonnet': 12, 'lighthouse-haiku': 12, 'lighthouse-gemini': 12,
 };
 
+// Clips encoded from the full video because they have sound; a GIF would replace them with a silent copy.
+const ownVideo = new Set(['opus-vs-gpt']);
+
 const kb = (f) => Math.round(statSync(f).size / 1024);
 // This ffmpeg may lack libwebp, so a frame goes to PNG first and cwebp (libwebp's own tool) encodes it.
 const tmp = join(site, 'node_modules/.media-tmp.png');
@@ -35,6 +38,7 @@ const toWebp = (inputArgs, dest, quality, vf) => {
 
 for (const file of readdirSync(docsMedia).filter((f) => f.endsWith('.gif'))) {
   const name = file.replace(/\.gif$/, '');
+  if (ownVideo.has(name)) continue;
   const src = join(docsMedia, file);
   const mp4 = join(out, `${name}.mp4`);
   const webp = join(out, `${name}.webp`);

@@ -7,8 +7,8 @@
       const v = document.createElement('video');
       v.src = btn.dataset.src;
       v.controls = true;
-      v.muted = true;
-      v.loop = true;
+      v.muted = !('sound' in btn.dataset);
+      v.loop = v.muted;
       v.playsInline = true;
       v.autoplay = true;
       const img = btn.querySelector('img');

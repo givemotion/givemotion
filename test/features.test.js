@@ -1505,6 +1505,32 @@ test('audio: two loud tracks are limited instead of hard-clipping; quiet audio a
   assert.ok(mx <= 1, 'quiet samples that differ from the plain mix: ' + off + ' of ' + Q.n + ', max ' + mx);
 });
 
+test('audio: a part (--frames) sounds like that span of the whole video: volume curve, fades and ducking count from the clip\'s start, not from the cut; also a clip that starts before 0', { skip }, async () => {
+  const d = tmp(), f = join(d, 'au.html'), ff = ffmpegPath();
+  const tone = (name, freq, vol) => execFileSync(ff, ['-v', 'error', '-y', '-f', 'lavfi', '-i', `sine=f=${freq}:d=6,volume=${vol}`, '-ar', '48000', '-ac', '2', join(d, name)]);
+  tone('music.wav', 220, 3.2); tone('voice.wav', 880, 0.8);
+  const pcm = async (name, opts) => {
+    const o = join(d, name); // mov keeps the sound as 16-bit PCM
+    await render(f, { output: o, ...opts, ...quiet });
+    return execFileSync(ff, ['-v', 'error', '-i', o, '-vn', '-f', 's16le', '-ac', '1', '-ar', '48000', '-'], { maxBuffer: 1 << 26 });
+  };
+  // how far b is from a, sample by sample (a starts `from` seconds in)
+  const apart = (a, b, from = 0) => { let mx = 0; for (let i = 0; i < b.length; i += 2) mx = Math.max(mx, Math.abs(b.readInt16LE(i) - a.readInt16LE(from * 96000 + i))); return mx; };
+  const attrs = 'data-width="160" data-height="90" data-fps="10" data-duration="6"';
+  // music: fades in over 1.5 s, gets quieter from 3 s to 3.5 s, ducks under the voice from 4 s, fades out from 5 s
+  writeFileSync(f, page(`<audio src="music.wav" data-volume="0:1 3:1 3.5:0.4" data-fade-in="1.5" data-fade-out="1" data-duck="0.3"></audio><audio src="voice.wav" data-start="4"></audio>`, attrs));
+  const whole = await pcm('whole.mov', {}), part = await pcm('part.mov', { frames: '2s-5.5s' });
+  assert.equal(part.length, 3.5 * 96000, 'the part has 3.5 s of sound');
+  assert.ok(apart(whole, part, 2) <= 1, 'seconds 2-5.5 of the whole video and the part differ by up to ' + apart(whole, part, 2) + ' of 32767');
+  // a clip that starts 1 s before the video: the curve's step at 2 s of the clip is at 1 s of the video, in the video and in the soundtrack alone
+  writeFileSync(f, page(`<audio src="music.wav" data-start="-1" data-volume="0:1 2:1 2.001:0.25"></audio>`, attrs));
+  const early = await pcm('early.mov', {}), peak = (b, t0, t1) => { let mx = 0; for (let i = t0 * 96000; i < t1 * 96000; i += 2) mx = Math.max(mx, Math.abs(b.readInt16LE(i))); return mx; };
+  assert.ok(peak(early, 0, 1) > 8000 && peak(early, 1.5, 2.5) < 3000, `loud until 1 s, quiet after: ${peak(early, 0, 1)}, ${peak(early, 1.5, 2.5)}`);
+  await render(f, { output: join(d, 'early.wav'), ...quiet });
+  const alone = execFileSync(ff, ['-v', 'error', '-i', join(d, 'early.wav'), '-f', 's16le', '-ac', '1', '-ar', '48000', '-'], { maxBuffer: 1 << 26 });
+  assert.ok(apart(early, alone) <= 1, 'the soundtrack alone and the video\'s sound differ by up to ' + apart(early, alone) + ' of 32767');
+});
+
 test('data-anchor fit: a mark takes the box of its target every frame (moving, scaled), inside the container it is placed in', { skip }, async () => {
   const d = tmp(), f = join(d, 'fit.html');
   writeFileSync(f, page(`<section class="scene" data-duration="2"><div id="panel" style="position:absolute;left:20px;top:20px;width:400px;height:200px;overflow:hidden">

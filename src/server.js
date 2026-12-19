@@ -23,18 +23,44 @@ const MIME = {
   '.lottie': 'application/zip', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.wasm': 'application/wasm', '.srt': 'text/plain; charset=utf-8', '.vtt': 'text/vtt',
 };
 
+const RUNTIME_FILES = ['runtime.js', 'motion.js', 'sketch.js', 'audio.js', 'chart.js'];
+let _rtCache = null;
+
 export function readRuntime() {
-  return { js: ['runtime.js', 'motion.js', 'sketch.js', 'audio.js', 'chart.js'].filter((f) => existsSync(join(RUNTIME_DIR, f))).map((f) => readFileSync(join(RUNTIME_DIR, f), 'utf8')).join('\n;\n'), css: readFileSync(join(RUNTIME_DIR, 'preset.css'), 'utf8') };
+  const present = RUNTIME_FILES.map((f) => join(RUNTIME_DIR, f)).filter((p) => existsSync(p));
+  const cssPath = join(RUNTIME_DIR, 'preset.css');
+  let sig = '';
+  for (const p of [...present, cssPath]) {
+    try { const st = statSync(p); sig += `${st.size}:${st.mtimeMs}|`; } catch {}
+  }
+  if (_rtCache && _rtCache.sig === sig) return _rtCache;
+  const js = present.map((p) => readFileSync(p, 'utf8')).join('\n;\n');
+  const css = readFileSync(cssPath, 'utf8');
+  const etag = '"' + createHash('sha256').update(sig).digest('hex').slice(0, 16) + '"';
+  _rtCache = { sig, js, css, etag };
+  return _rtCache;
 }
 
 /** Expand <gm-include src="file.html" key="value"> recursively. {{key}} in the included file is replaced. */
-export function expandIncludes(html, fileDir, rootDir, depth = 0, seen = [], state = { n: 0 }) {
+export function expandIncludes(html, fileDir, rootDir, depth = 0, seen = [], state = { n: 0 }, confineRoot = false) {
   if (depth > 12) return html;
   // <gm-include src="x.html" a="1"/>  or  <gm-include src="x.html" a="1">inner HTML</gm-include>
   return html.replace(/<gm-include\b((?:[^>"']|"[^"]*"|'[^']*')*?)(?:\/>|>([\s\S]*?)<\/gm-include>)/gi, (m, attrStr, inner) => {
     const attrs = parseAttrs(attrStr);
     if (!attrs.src) return `<!-- gm-include without src -->`;
     const file = resolve(fileDir, attrs.src);
+    if (confineRoot) {
+      const absRoot = resolve(rootDir);
+      const inside = file === absRoot || file.startsWith(absRoot + sep);
+      let realInside = inside;
+      if (inside && existsSync(file)) {
+        try {
+          const rRoot = realpathSync(absRoot), rFile = realpathSync(file);
+          realInside = rFile === rRoot || rFile.startsWith(rRoot + sep);
+        } catch { realInside = false; }
+      }
+      if (!inside || !realInside) return `<div data-gm-include-error="${esc(attrs.src)}" data-check="ignore" style="color:#f33;font:24px monospace">gm-include blocked outside root: ${esc(attrs.src)}</div>`;
+    }
     // Includes are read here on the server, so they may live outside the served folder (../blocks).
     // Only HTML/SVG blocks, never hidden files or folders (.env, .ssh): a page must not be able to read secrets in.
     // A relative src may not name a hidden file or folder. An absolute one may live under a hidden folder (a project in
@@ -52,7 +78,7 @@ export function expandIncludes(html, fileDir, rootDir, depth = 0, seen = [], sta
     // `scope`: this copy's ids, their #references and its <style> are private to it (see scopePart)
     const scoped = 'scope' in attrs && attrs.scope !== 'false';
     const tag = scoped ? 's' + (++state.n) : '';
-    const vars = { ...attrs, ...(scoped ? { scope: tag } : {}), content: inner != null ? expandIncludes(inner, fileDir, rootDir, depth + 1, seen, state) : '' };
+    const vars = { ...attrs, ...(scoped ? { scope: tag } : {}), content: inner != null ? expandIncludes(inner, fileDir, rootDir, depth + 1, seen, state, confineRoot) : '' };
     body = body.replace(/\{\{\s*([\w.-]+)\s*(?:\|\s*([^}]*))?\}\}/g, (mm, key, def) => {
       if (key.startsWith('data.')) return mm; // resolved later from render data
       const v = vars[key];
@@ -61,7 +87,7 @@ export function expandIncludes(html, fileDir, rootDir, depth = 0, seen = [], sta
     });
     if (scoped) body = scopePart(body, tag);
     if (isBlock) body = body.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, o, css, c) => (/@import/i.test(css) ? m : `${o}@layer gm-block{${css}}${c}`));
-    body = expandIncludes(body, dirname(file), rootDir, depth + 1, [...seen, file], state);
+    body = expandIncludes(body, dirname(file), rootDir, depth + 1, [...seen, file], state, confineRoot);
     const passthrough = Object.entries(attrs).filter(([k]) => k === 'class' || k === 'style' || k === 'id' || k.startsWith('data-'))
       .concat(scoped ? [['data-gm-scope', tag]] : [])
       .map(([k, v]) => `${k}="${esc(v)}"`).join(' ');
@@ -264,7 +290,7 @@ class FrameExtractor {
  * @param {import('./types/api.js').ServerOptions} opts
  * @returns {Promise<import('./types/api.js').Server>}
  */
-export async function startServer({ root, maxW = 3840, maxH = 2160, studio = false, inlineConfig, port: wantPort = 0, host = '127.0.0.1', data = null }) {
+export async function startServer({ root, maxW = 3840, maxH = 2160, studio = false, inlineConfig, port: wantPort = 0, host = '127.0.0.1', data = null, virtualPages = null, confineRoot = false }) {
   root = resolve(root);
   const runtime = () => readRuntime();
   const extractor = new FrameExtractor(maxW, maxH);
@@ -280,7 +306,14 @@ export async function startServer({ root, maxW = 3840, maxH = 2160, studio = fal
       if (loopback && req.headers['sec-fetch-site'] === 'cross-site' && !(req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document')) return send(res, 403, 'text/plain', 'givemotion does not serve other websites');
       const u = new URL(req.url, 'http://localhost');
       let path = decodeURIComponent(u.pathname);
-      if (path === '/__gm/runtime.js') return send(res, 200, MIME['.js'], runtime().js);
+      if (path === '/__gm/runtime.js') {
+        const rt = runtime();
+        if (req.headers['if-none-match'] === rt.etag) { res.writeHead(304, { ETag: rt.etag }); return res.end(); }
+        return send(res, 200, MIME['.js'], rt.js, { ETag: rt.etag, 'Cache-Control': 'no-cache' });
+      }
+      if (path === '/__gm/blank') {
+        return send(res, 200, MIME['.html'], '<!doctype html><html><head><link rel="preload" as="style" href="/__gm/preset.css"><link rel="preload" as="script" href="/__gm/runtime.js"></head><body></body></html>', { 'Cache-Control': 'no-store' });
+      }
       if (path.startsWith('/__gm/fonts/')) {
         const f = join(RUNTIME_DIR, 'fonts', basename(path));
         if (!/\.woff2?$/.test(f) || !existsSync(f)) return send(res, 404, 'text/plain', 'no such font');
@@ -288,7 +321,11 @@ export async function startServer({ root, maxW = 3840, maxH = 2160, studio = fal
         return createReadStream(f).pipe(res);
       }
       if (path === '/__gm/player.js') return send(res, 200, MIME['.js'], readFileSync(join(HERE, 'player', 'gm-player.js'), 'utf8'));
-      if (path === '/__gm/preset.css') return send(res, 200, MIME['.css'], runtime().css);
+      if (path === '/__gm/preset.css') {
+        const rt = runtime();
+        if (req.headers['if-none-match'] === rt.etag) { res.writeHead(304, { ETag: rt.etag }); return res.end(); }
+        return send(res, 200, MIME['.css'], rt.css, { ETag: rt.etag, 'Cache-Control': 'no-cache' });
+      }
       if (path === '/__gm/events') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
         res.write('retry: 500\n\n');
@@ -328,6 +365,20 @@ export async function startServer({ root, maxW = 3840, maxH = 2160, studio = fal
         res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': buf.length, 'Cache-Control': 'no-cache', ETag: tag });
         return res.end(buf);
       }
+      if (virtualPages && path.startsWith('/__gm_virtual/')) {
+        const key = path.slice('/__gm_virtual/'.length);
+        if (!/^[a-zA-Z0-9_-]+\.html$/.test(key) || !virtualPages.has(key)) return send(res, 404, 'text/plain', 'not found: ' + path);
+        const entry = virtualPages.get(key);
+        const rawHtml = typeof entry === 'string' ? entry : entry.html;
+        const pageDir = typeof entry === 'object' && entry && entry.dir ? resolve(entry.dir) : root;
+        const pageData = typeof entry === 'object' && entry && entry.data !== undefined ? entry.data : data;
+        if (u.searchParams.has('source')) return send(res, 200, 'text/plain; charset=utf-8', rawHtml, { 'Cache-Control': 'no-store' });
+        let html = expandIncludes(rawHtml, pageDir, root, 0, [], { n: 0 }, confineRoot);
+        html = inlineWords(html, pageDir, root);
+        html = applyData(html, pageData);
+        if (!u.searchParams.has('raw') && !/<gm-player\b|data-gm-preset>|<meta[^>]+name=["']givemotion["'][^>]+off/i.test(html)) html = injectRuntime(html, { inlineConfig: pageData != null ? { ...(inlineConfig || { mode: 'preview' }), data: pageData } : inlineConfig });
+        return send(res, 200, MIME['.html'], html, { 'Cache-Control': 'no-store' });
+      }
       if (studio && path.startsWith('/__gm/studio')) {
         const rel = path.slice('/__gm/studio'.length).replace(/^\/+/, '') || 'index.html';
         const f = safeJoin(STUDIO_DIR, rel);
@@ -342,7 +393,7 @@ export async function startServer({ root, maxW = 3840, maxH = 2160, studio = fal
         // the file as written (error lines are mapped back to it)
         if (u.searchParams.has('source')) return send(res, 200, 'text/plain; charset=utf-8', readFileSync(file, 'utf8'), { 'Cache-Control': 'no-store' });
         let html = readFileSync(file, 'utf8');
-        html = expandIncludes(html, dirname(file), root);
+        html = expandIncludes(html, dirname(file), root, 0, [], { n: 0 }, confineRoot);
         html = inlineWords(html, dirname(file), root);
         html = applyData(html, data);
         // Pages that host <gm-player>, or are already bundled, are normal web pages: no runtime.

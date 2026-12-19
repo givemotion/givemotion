@@ -42,7 +42,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "tsc -p . && node --test --test-concurrency=1 test/unit.test.js test/e2e.test.js test/features.test.js",
+    "test": "tsc -p . && node --test --test-concurrency=1 test/unit.test.js test/mcp.test.js test/e2e.test.js test/features.test.js",
     "typecheck": "tsc -p .",
     "bench": "node src/cli.js bench",
     "independence": "node test/policy/independence.mjs"

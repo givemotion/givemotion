@@ -4,6 +4,7 @@ export { check, snapshot, formatReport } from './check.js';
 export { review } from './review.js';
 export { startServer, expandIncludes, injectRuntime } from './server.js';
 export { findChrome, installChrome, ensureChrome, FramePage } from './browser.js';
+export { createMcpServer, startMcpServer } from './mcp.js';
 import { openComposition } from './render.js';
 
 /**

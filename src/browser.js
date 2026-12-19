@@ -178,6 +178,10 @@ export class FramePage {
     this.interval = 1000 / 30;
   }
   async start() {
+    if (this.opts.browser) {
+      await this._launch(this.opts.mode || (this.opts.capture === 'beginframe' ? 'beginframe' : 'screenshot'));
+      return;
+    }
     const { chrome } = this.opts;
     let want = this.opts.capture || 'auto';
     if (!['auto', 'beginframe', 'screenshot'].includes(want)) throw new Error(`Bad --capture "${want}": use auto, beginframe or screenshot.`);
@@ -194,16 +198,27 @@ export class FramePage {
   async _launch(mode) {
     const { chrome, width, height } = this.opts;
     this.mode = mode;
-    this.browser = launchChrome(chrome.path, [...chromeArgs({ kind: chrome.kind, beginFrame: mode === 'beginframe', gl: this.opts.gl, scale: this.opts.scale || 1 }), `--window-size=${width},${height}`, ...((this.opts.scale || 1) !== 1 ? [`--force-device-scale-factor=${this.opts.scale}`] : []), 'about:blank']);
+    this._sharedBrowser = !!this.opts.browser;
+    this._unsubs = [];
+    if (this.opts.browser) {
+      this.browser = this.opts.browser;
+    } else {
+      this.browser = launchChrome(chrome.path, [...chromeArgs({ kind: chrome.kind, beginFrame: mode === 'beginframe', gl: this.opts.gl, scale: this.opts.scale || 1 }), `--window-size=${width},${height}`, ...((this.opts.scale || 1) !== 1 ? [`--force-device-scale-factor=${this.opts.scale}`] : []), 'about:blank']);
+      // count it in the computer's budget, so renders started next leave room for it (see machine.js)
+      this._release = hold(1, browserMB(width * height * (this.opts.scale || 1) ** 2));
+    }
     const b = this.browser;
-    // count it in the computer's budget, so renders started next leave room for it (see machine.js)
-    this._release = hold(1, browserMB(width * height * (this.opts.scale || 1) ** 2));
-    const { targetId } = await b.send('Target.createTarget', { url: 'about:blank', width, height, ...(mode === 'beginframe' ? { enableBeginFrameControl: true } : {}) });
+    const targetParams = this._sharedBrowser && mode !== 'beginframe'
+      ? { url: 'about:blank', width, height, newWindow: true }
+      : { url: 'about:blank', width, height, ...(mode === 'beginframe' ? { enableBeginFrameControl: true } : {}) };
+    const { targetId } = await b.send('Target.createTarget', targetParams);
+    this.targetId = targetId;
     const { sessionId } = await b.send('Target.attachToTarget', { targetId, flatten: true });
     this.sessionId = sessionId;
     const s = (m, p) => b.send(m, p, sessionId);
     this.s = s;
-    b.on('Runtime.exceptionThrown', (p) => {
+    const sub = (method, fn) => { const off = b.on(method, fn, sessionId); this._unsubs.push(off); return off; };
+    sub('Runtime.exceptionThrown', (p) => {
       const d = p.exceptionDetails;
       const e = this._err('script-error', ((d.exception && d.exception.description) || d.text).split('\n')[0]);
       // Say where: line number in the page, plus the text of that line.
@@ -238,21 +253,21 @@ export class FramePage {
           if (id && /^(top|name|status|parent|self|length|origin|history|location|frames|event|screen|close|open|print|stop|find|focus|blur)$/.test(id[1])) e.message += ` ("${id[1]}" is a built-in browser name: rename the variable, or wrap your script in { … })`;
         }).catch(() => {});
       }
-    }, sessionId);
-    b.on('Runtime.consoleAPICalled', (p) => {
+    });
+    sub('Runtime.consoleAPICalled', (p) => {
       if (p.type === 'error' || p.type === 'warning' || (this.opts.verbose && p.type === 'log')) {
         const text = p.args.map((a) => a.value ?? a.description ?? '').join(' ');
         if (this.opts.onConsole) this.opts.onConsole(p.type, text);
         if (p.type === 'error') this._err('console-error', text);
       }
-    }, sessionId);
+    });
     // (the kind of request is kept: a fetch() or XHR that fails may be one the page handles itself)
     // (the frames and sound the engine decodes for a <video> or gm.audio are left out: the runtime names the file itself)
     const engine = (u) => /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/__gm\/(?:vframe|pcm)\?/.test(String(u));
-    b.on('Network.responseReceived', (p) => { if (p.response.status >= 400 && !/favicon\.ico/.test(p.response.url) && !engine(p.response.url)) { const e = this._err('http-' + p.response.status, `${p.response.status} for ${p.response.url}`); if (e) e.type = p.type; } }, sessionId);
+    sub('Network.responseReceived', (p) => { if (p.response.status >= 400 && !/favicon\.ico/.test(p.response.url) && !engine(p.response.url)) { const e = this._err('http-' + p.response.status, `${p.response.status} for ${p.response.url}`); if (e) e.type = p.type; } });
     const urls = new Map();
-    b.on('Network.requestWillBeSent', (p) => { if (urls.size > 5000) urls.clear(); urls.set(p.requestId, p.request.url); }, sessionId);
-    b.on('Network.loadingFailed', (p) => { if (!p.canceled && !engine(urls.get(p.requestId))) { const e = this._err('load-failed', `${p.errorText} loading ${urls.get(p.requestId) || p.requestId}. If it is on the internet, download it next to your HTML file instead.`); if (e) e.type = p.type; } }, sessionId);
+    sub('Network.requestWillBeSent', (p) => { if (urls.size > 5000) urls.clear(); urls.set(p.requestId, p.request.url); });
+    sub('Network.loadingFailed', (p) => { if (!p.canceled && !engine(urls.get(p.requestId))) { const e = this._err('load-failed', `${p.errorText} loading ${urls.get(p.requestId) || p.requestId}. If it is on the internet, download it next to your HTML file instead.`); if (e) e.type = p.type; } });
     await Promise.all([s('Page.enable'), s('Runtime.enable'), s('Network.enable')]);
     await s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: this.opts.scale || 1, mobile: false });
     // The same page gives the same frames on every computer: the time zone (a clock or new Date()), the language
@@ -351,7 +366,12 @@ export class FramePage {
     this.stuck = null;
     this.lastSeek = null;
     this.interval = 1000 / (config.fps || 30);
-    await s('Page.addScriptToEvaluateOnNewDocument', { source: `window.__GM_CONFIG = ${JSON.stringify(config)};` });
+    if (this._configScriptId) {
+      await s('Page.removeScriptToEvaluateOnNewDocument', { identifier: this._configScriptId }).catch(() => {});
+      this._configScriptId = null;
+    }
+    const added = await s('Page.addScriptToEvaluateOnNewDocument', { source: `window.__GM_CONFIG = ${JSON.stringify(config)};` });
+    this._configScriptId = added && added.identifier || null;
     const loaded = this.browser.once('Page.loadEventFired', this.sessionId, this.opts.timeoutMs || 60000);
     const nav = await s('Page.navigate', { url });
     if (nav.errorText) throw new Error(`Could not open ${url}: ${nav.errorText}`);
@@ -365,9 +385,7 @@ export class FramePage {
         if (Date.now() - t0 > (this.opts.timeoutMs || 60000)) throw new Error('Timed out loading page');
       }
     } else await loaded;
-    const hasRuntime = await this.evaluate('!!(window.gm && window.gm.__runtime)');
-    if (!hasRuntime) throw new Error('The givemotion runtime did not load in the page.');
-    return this.evaluate('gm.ready()');
+    return this.evaluate(`window.gm && window.gm.__runtime ? gm.ready() : Promise.reject(new Error('The givemotion runtime did not load in the page.'))`);
   }
   async setViewport(width, height) {
     await this.s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: this.opts.scale || 1, mobile: false });
@@ -402,16 +420,24 @@ export class FramePage {
     this.lastSeek = t;
     return this.evaluate(`gm.seek(${t})`);
   }
+  /** Clear collected page errors (useful between hot reloads on a reused session). */
+  clearErrors() {
+    this.errors = [];
+    this._seen = new Set();
+    this._perCode = new Map();
+    this.capped = false;
+  }
   /** Capture the current frame. format: 'jpeg' | 'png' */
-  async capture(format = 'jpeg', quality = 92) {
-    if (this.mode === 'beginframe') {
+  async capture(format = 'jpeg', quality = 92, clip) {
+    if (this.mode === 'beginframe' && !clip) {
       for (let i = 0; i < 3; i++) {
         const r = await this._beginFrame(true, format, quality);
         if (r.screenshotData) return Buffer.from(r.screenshotData, 'base64');
       }
       throw new Error('Chrome returned no frame.');
     }
-    const r = await this.s('Page.captureScreenshot', { format, ...(format === 'jpeg' ? { quality } : {}), optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false });
+    if (this.mode === 'beginframe' && clip) await this._beginFrame(false);
+    const r = await this.s('Page.captureScreenshot', { format, ...(format === 'jpeg' ? { quality } : {}), ...(clip ? { clip: { scale: 1, ...clip } } : {}), optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false });
     return Buffer.from(r.data, 'base64');
   }
   /**
@@ -463,7 +489,20 @@ export class FramePage {
     else await this.s('Page.captureScreenshot', { format: 'jpeg', quality: 1, optimizeForSpeed: true, fromSurface: true, clip: { x: 0, y: 0, width: 8, height: 8, scale: 1 } });
   }
   async close() {
-    if (this.browser) { const b = this.browser; this.browser = null; await b.close(); }
+    if (this._unsubs) { for (const off of this._unsubs) { try { off(); } catch {} } this._unsubs = []; }
+    if (this.browser) {
+      const b = this.browser;
+      this.browser = null;
+      if (this._sharedBrowser) {
+        if (this.targetId && !b.closed) {
+          await b.send('Target.closeTarget', { targetId: this.targetId }).catch(() => {});
+        }
+        this.targetId = null;
+        this.sessionId = null;
+      } else {
+        await b.close();
+      }
+    }
     if (this._release) { this._release(); this._release = null; }
   }
 }

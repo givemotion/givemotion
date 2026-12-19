@@ -48,6 +48,7 @@ Build faster
   blocks                        List ready-made blocks (titles, charts, captions…)
   add <block> [--dir blocks]    Copy a block into your project
   skill [dir] [--global]        Install the AI skill pack (Claude Code, Codex, AGENTS.md)
+  mcp [--root dir] [--warm]     Code-mode MCP server over stdio (search + execute, warm Chrome pool)
 
 Setup
   install                       Download the Chrome build used for rendering
@@ -152,9 +153,20 @@ const CMD_HELP = {
   add: 'givemotion add <block> [more…] [--dir blocks]',
   blocks: 'givemotion blocks [--json]',
   bench: 'givemotion bench [file.html] [--workers n] [--json]',
+  mcp: `givemotion mcp [--root <dir>] [--warm] [--chrome <path>] [--idle-ms <n>] [--timeout-ms <n>]
+  Zero-dependency code-mode MCP server over stdio.
+  Exposes two tools: \`search\` (instant in-memory catalog queries) and \`execute\` (JavaScript runtime with
+  persistent warm Chrome sessions, instant seek/capture/inspect/eval/CDP, virtual HTML hot-reload, and full
+  render/check/snapshot/review/analyze/audio/words/bundle control).
+  --root <dir>        Optional directory boundary for file and composition access
+  --warm              Pre-launch a warm Chrome process on startup
+  --chrome <path>     Use a specific Chrome / chrome-headless-shell binary
+  --idle-ms <n>       Idle browser eviction timeout in ms (default 300000; 0 disables)
+  --timeout-ms <n>    Default execute timeout in ms (default 120000)
+  Guide: references/mcp.md in the givemotion skill.`,
 };
 
-const BOOLS = ['json', 'sheets', 'audio', 'motion', 'cache', 'grid', 'force', 'transparent', 'muted', 'fast', 'transitions', 'hardware', 'quiet', 'reuse', 'open', 'sheetOnly', 'help', 'version', 'lossless', 'verbose', 'yes', 'global'];
+const BOOLS = ['json', 'sheets', 'audio', 'motion', 'cache', 'grid', 'force', 'transparent', 'muted', 'fast', 'transitions', 'hardware', 'quiet', 'reuse', 'open', 'sheetOnly', 'help', 'version', 'lossless', 'verbose', 'yes', 'global', 'warm'];
 
 async function main() {
   // Ctrl+C or a kill ends through exit(), which closes this process's browsers and encoders and removes its temporary
@@ -167,7 +179,7 @@ async function main() {
   if (args.help && cmd !== 'help') return console.log(CMD_HELP[cmd] || HELP);
   // an option the command does not read is easy to miss (snapshot --at 1,2 used to give the automatic times): say so.
   // What a command reads is taken from its own code (and commonOpts when it uses it), so this list never goes stale.
-  const fns = { render: cmdRender, still: cmdStill, snapshot: cmdSnapshot, review: cmdReview, check: cmdCheck, inspect: cmdInspect, bundle: cmdBundle, export: cmdBundle, audio: cmdAudio, beats: cmdAudio, analyze: cmdAnalyze, analyse: cmdAnalyze, captions: cmdCaptions, words: cmdWords };
+  const fns = { render: cmdRender, still: cmdStill, snapshot: cmdSnapshot, review: cmdReview, check: cmdCheck, inspect: cmdInspect, bundle: cmdBundle, export: cmdBundle, audio: cmdAudio, beats: cmdAudio, analyze: cmdAnalyze, analyse: cmdAnalyze, captions: cmdCaptions, words: cmdWords, mcp: cmdMcp };
   if (fns[cmd]) {
     const src = fns[cmd].toString(), reads = (code) => [...code.matchAll(/args\.([a-zA-Z]+)/g)].map((m) => m[1]);
     const helpers = { commonOpts, loadData }, seen = new Set(), all = [];
@@ -204,6 +216,7 @@ async function main() {
     case 'install': return cmdInstall();
     case 'doctor': return cmdDoctor();
     case 'bench': return cmdBench(args);
+    case 'mcp': return cmdMcp(args);
     case 'clean': return cmdClean();
     default:
       console.error(`Unknown command "${cmd}".\n`);
@@ -679,6 +692,27 @@ async function cmdDoctor() {
 async function cmdBench(args) {
   const { bench } = await import('./bench.js');
   await bench(args._[0], { workers: args.workers ? +args.workers : undefined, json: args.json, chrome: args.chrome });
+}
+
+async function cmdMcp(args) {
+  const { startMcpServer } = await import('./mcp.js');
+  if (args.root === true) throw new Error('--root needs a folder.');
+  if (args.chrome === true) throw new Error('--chrome needs a path.');
+  const idleMs = args.idleMs != null ? Number(args.idleMs) : undefined;
+  const timeoutMs = args.timeoutMs != null ? Number(args.timeoutMs) : undefined;
+  if (idleMs != null && (!Number.isFinite(idleMs) || idleMs < 0)) {
+    throw new Error(`Bad --idle-ms "${args.idleMs}": use a non-negative number of milliseconds.`);
+  }
+  if (timeoutMs != null && (!Number.isFinite(timeoutMs) || timeoutMs < 100)) {
+    throw new Error(`Bad --timeout-ms "${args.timeoutMs}": use at least 100 milliseconds.`);
+  }
+  await startMcpServer({
+    root: args.root ? resolve(args.root) : null,
+    warm: !!args.warm,
+    chrome: args.chrome,
+    idleMs,
+    timeoutMs,
+  });
 }
 
 async function cmdClean() {

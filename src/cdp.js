@@ -25,8 +25,12 @@ export function launchChrome(executable, args, { env } = {}) {
   let closed = false;
   let stderr = '';
   proc.stderr.on('data', (d) => { stderr += d; if (stderr.length > 20000) stderr = stderr.slice(-10000); });
-  const exited = new Promise((resolve) => proc.on('exit', (code, sig) => { closed = true; unhook(); for (const p of pending.values()) p.reject(new Error(`Chrome exited (${code ?? sig}). ${lastLines(stderr)}`)); pending.clear(); resolve(); }));
-  proc.on('error', (e) => { closed = true; for (const p of pending.values()) p.reject(e); pending.clear(); });
+  let resolveExited;
+  const exited = new Promise((resolve) => {
+    resolveExited = resolve;
+    proc.on('exit', (code, sig) => { closed = true; unhook(); for (const p of pending.values()) p.reject(new Error(`Chrome exited (${code ?? sig}). ${lastLines(stderr)}`)); pending.clear(); resolve(); });
+  });
+  proc.on('error', (e) => { closed = true; unhook(); for (const p of pending.values()) p.reject(e); pending.clear(); resolveExited(); });
   writer.on('error', () => {});
 
   let chunks = [];
@@ -75,7 +79,10 @@ export function launchChrome(executable, args, { env } = {}) {
     const key = `${sessionId || ''}|${method}`;
     if (!listeners.has(key)) listeners.set(key, new Set());
     listeners.get(key).add(fn);
-    return () => listeners.get(key).delete(fn);
+    return () => {
+      const set = listeners.get(key);
+      if (set) { set.delete(fn); if (set.size === 0) listeners.delete(key); }
+    };
   }
   function once(method, sessionId, timeoutMs = 60000) {
     return new Promise((resolve, reject) => {

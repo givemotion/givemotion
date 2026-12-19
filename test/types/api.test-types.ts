@@ -20,4 +20,6 @@ export const api: {
   installChrome: typeof decl.installChrome;
   ensureChrome: typeof decl.ensureChrome;
   FramePage: typeof decl.FramePage;
+  createMcpServer: typeof decl.createMcpServer;
+  startMcpServer: typeof decl.startMcpServer;
 } = impl;

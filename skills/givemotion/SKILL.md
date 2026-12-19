@@ -143,10 +143,11 @@ Also built in (tables in `references/api.md`): `data-enter`/`data-exit` presets,
 | `gm.camera` worlds, shots, `gm.path.travel`, riding, parallax | `references/camera.md` |
 | `gm.chart.*`, chart blocks | `references/charts.md` |
 | Diagrams, arrows, `data-sketch`, `gm.connect`, `gm.shape`, path morphs | `references/diagrams.md` |
-| Music, beats, voice-over + `givemotion words`, video clips, captions | `references/media-audio.md` |
-| Data/templates, `<gm-include>` (scope, scenes, brand kit), blocks, highlight, cursor | `references/data-templates.md` |
-| `gm.onFrame`, canvas, three.js, `gm.burst`, springs, noise, random, Lottie | `references/javascript.md` |
+| Music, beats, voice-over, words, video, captions | `references/media-audio.md` |
+| Data, `<gm-include>`, blocks, highlight, cursor | `references/data-templates.md` |
+| `gm.onFrame`, canvas, three.js, `gm.burst`, springs, Lottie | `references/javascript.md` |
 | Render options, transparency, cache | `references/output.md` |
-| Reviewing frames, learning from a reference video | `references/review.md` |
-| A check code | `references/check-codes.md` |
-| Motion principles, genres, looks | `references/motion-design.md`, `references/genres/`, `references/styles.md` |
+| Code-mode MCP (`givemotion mcp`) | `references/mcp.md` |
+| Reviewing frames, reference videos | `references/review.md` |
+| Check codes | `references/check-codes.md` |
+| Motion, genres, looks | `references/motion-design.md`, `references/genres/`, `references/styles.md` |

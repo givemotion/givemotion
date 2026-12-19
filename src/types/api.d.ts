@@ -302,11 +302,43 @@ export interface ServerOptions {
   port?: number;
   host?: string;
   data?: Record<string, any> | null;
+  /** Optional in-memory HTML pages served under /__gm_virtual/<key>. */
+  virtualPages?: Map<string, string | { html: string; dir?: string; data?: Record<string, any> | null }> | null;
+  /** When true, block <gm-include> paths resolving outside `root`. */
+  confineRoot?: boolean;
+}
+
+export interface McpOptions {
+  /** Optional directory boundary confining file and composition access. */
+  root?: string | null;
+  /** Working directory for relative paths (default: root or process.cwd()). */
+  cwd?: string;
+  /** Explicit Chrome / chrome-headless-shell path. */
+  chrome?: string;
+  /** Idle browser eviction timeout in ms (default 300000; 0 disables idle eviction). */
+  idleMs?: number;
+  /** Default execution timeout in ms (default 120000). */
+  timeoutMs?: number;
+  /** Pre-launch a warm Chrome instance on startup. */
+  warm?: boolean;
+  /** Custom stdio streams (defaults to process.stdin / process.stdout). */
+  input?: NodeJS.ReadableStream;
+  output?: NodeJS.WritableStream;
+}
+
+export interface McpServer {
+  catalog: Record<string, any>;
+  sessions: any;
+  tools: Array<{ name: string; description: string; inputSchema: Record<string, any> }>;
+  resources: Array<{ uri: string; name: string; description: string; mimeType: string }>;
+  handleMessage(msg: any): Promise<any>;
+  connect(input?: NodeJS.ReadableStream, output?: NodeJS.WritableStream): { done: Promise<void>; disconnect(): void };
+  close(): Promise<void>;
 }
 
 /** A headless Chrome page that renders a composition frame by frame. */
 export declare class FramePage {
-  constructor(opts: { chrome: ChromeInfo; width: number; height: number; scale?: number; capture?: string; gl?: string; transparent?: boolean; timeoutMs?: number; verbose?: boolean; onConsole?: (type: string, text: string) => void });
+  constructor(opts: { chrome: ChromeInfo; width: number; height: number; scale?: number; capture?: string; gl?: string; transparent?: boolean; timeoutMs?: number; verbose?: boolean; onConsole?: (type: string, text: string) => void; browser?: any; mode?: string });
   opts: Record<string, any>;
   mode: string;
   errors: PageError[];
@@ -320,7 +352,8 @@ export declare class FramePage {
   install(name: string, source: string): Promise<any>;
   /** Open the same composition again (a fresh history), with what install() put on it. */
   reopen(): Promise<CompositionInfo>;
-  capture(format?: 'png' | 'jpeg', quality?: number): Promise<Buffer>;
+  clearErrors(): void;
+  capture(format?: 'png' | 'jpeg', quality?: number, clip?: { x: number; y: number; width: number; height: number; scale?: number }): Promise<Buffer>;
   /** Drop the paint state of earlier frames (only: just the layers holding animated text). True if anything was reset. */
   resetPaint(only?: boolean): Promise<boolean>;
   close(): Promise<void>;
@@ -369,3 +402,7 @@ export declare function injectRuntime(html: string, opts?: { inlineConfig?: Reco
 export declare function findChrome(explicit?: string): ChromeInfo | null;
 export declare function installChrome(opts?: { log?: (line: string) => void }): Promise<ChromeInfo>;
 export declare function ensureChrome(opts?: { chrome?: string; install?: boolean; log?: (line: string) => void }): Promise<ChromeInfo>;
+/** Create a zero-dependency Code Mode MCP server (`search` + `execute`) with persistent warm Chrome sessions. */
+export declare function createMcpServer(opts?: { rootDir?: string | null; cwd?: string; chrome?: string; idleMs?: number; timeoutMs?: number; pkgRoot?: string; sessions?: any }): McpServer;
+/** Run the Code Mode MCP server over stdio (`givemotion mcp`). */
+export declare function startMcpServer(opts?: McpOptions): Promise<McpServer>;
